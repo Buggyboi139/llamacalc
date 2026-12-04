@@ -46,10 +46,10 @@ test('HF file and token emit only with the selected HF source', () => {
 });
 
 test('boolean, mapped, and pair serialization metadata become argument segments', () => {
-    const state = makeState({ mlock: true, mmap: 'off', flashAttn: 'auto' });
+    const state = makeState({ swaFull: true, logJsonl: 'off', flashAttn: 'auto' });
     const model = buildArguments(registry, state, validateState(registry, state));
 
-    assert.deepEqual(values(model), ['-fa', 'auto', '--mlock', '--no-mmap']);
+    assert.deepEqual(values(model), ['--swa-full', '-fa', 'auto', '--no-log-jsonl']);
     assert.ok(model.segments.every(segment => segment.kind === 'argument'));
 });
 

@@ -6,6 +6,7 @@ const { validateRegistry, createRegistry } = require('../lib/registry.js');
 const { auditRegistry, parseHelpTable } = require('../scripts/audit-flags.js');
 
 const root = path.join(__dirname, '..');
+const llamaDir = process.env.LLAMA_CPP_DIR || '/media/dsmason321/CRUCIAL500/apps/llama.cpp';
 const data = JSON.parse(fs.readFileSync(path.join(root, 'flags.json'), 'utf8'));
 
 test('registry has unique IDs and complete searchable metadata', () => {
@@ -40,7 +41,10 @@ test('removed and stale options are absent', () => {
 
     for (const stale of [
         '--prompt-cache',
-        '--rpc',
+        '--mlock',
+        '--no-mmap',
+        '--direct-io',
+        '--model-vocoder',
         '-fitp',
         '-gan',
         '-gaw',
@@ -60,7 +64,11 @@ test('current newly audited families are present', () => {
         '--log-colors',
         '--log-prompts-dir',
         '--video',
-        '--model-vocoder',
+        '--load-mode',
+        '--lazy-mode',
+        '--reasoning-effort',
+        '--rpc',
+        '--tts-voice',
         '--ui-mcp-proxy',
         '--agent',
         '--sse-ping-interval',
@@ -126,7 +134,7 @@ test('registry exposes and validates the JSON compatibility catalogue', () => {
 });
 
 test('DFlash shortcut tracks the current accepted speculative type', () => {
-    const documentation = fs.readFileSync('/home/dsmason321/llama.cpp/docs/speculative.md', 'utf8');
+    const documentation = fs.readFileSync(path.join(llamaDir, 'docs/speculative.md'), 'utf8');
     assert.match(documentation, /--spec-type draft-dflash/);
     assert.match(documentation, /\| `draft-dflash` \|/);
 });
@@ -195,8 +203,8 @@ test('help-table parser excludes rows that only document removed arguments', () 
 });
 
 test('registry matches every current CLI and server option group and alias', () => {
-    const cli = fs.readFileSync('/home/dsmason321/llama.cpp/tools/cli/README.md', 'utf8');
-    const server = fs.readFileSync('/home/dsmason321/llama.cpp/tools/server/README.md', 'utf8');
+    const cli = fs.readFileSync(path.join(llamaDir, 'tools/cli/README.md'), 'utf8');
+    const server = fs.readFileSync(path.join(llamaDir, 'tools/server/README.md'), 'utf8');
     const result = auditRegistry(createRegistry(data), [
         ...parseHelpTable(cli, 'cli'),
         ...parseHelpTable(server, 'server')

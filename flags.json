@@ -1,7 +1,7 @@
 {
   "meta": {
     "schemaVersion": 2,
-    "auditedAt": "2026-07-17",
+    "auditedAt": "2026-12-03",
     "sources": {
       "cli": "https://github.com/ggml-org/llama.cpp/blob/master/tools/cli/README.md",
       "server": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md"
@@ -120,12 +120,30 @@
     ]
   },
   "validationSets": {
-    "quantizedCacheTypes": ["q8_0", "q4_0", "q4_1", "iq4_nl", "q5_0", "q5_1"]
+    "quantizedCacheTypes": [
+      "q8_0",
+      "q4_0",
+      "q4_1",
+      "iq4_nl",
+      "q5_0",
+      "q5_1"
+    ]
   },
   "presetDefaults": {
-    "clearOnApplyFieldIds": ["hfRepo", "hfFile", "hfToken", "modelUrl", "dockerRepo", "specDraftHf"],
+    "clearOnApplyFieldIds": [
+      "hfRepo",
+      "hfFile",
+      "hfToken",
+      "modelUrl",
+      "dockerRepo",
+      "specDraftHf"
+    ],
     "fieldPresentation": {
-      "modelPath": { "label": "Target model path", "essentialRole": "target", "essentialRequired": true }
+      "modelPath": {
+        "label": "Target model path",
+        "essentialRole": "target",
+        "essentialRequired": true
+      }
     }
   },
   "compatibilityRules": [
@@ -134,192 +152,400 @@
       "severity": "danger",
       "fieldId": "flashAttn",
       "message": "Cannot run: quantized main V cache requires Flash Attention. Set Flash Attention to On or Auto, or use f32, f16, or bf16 for Cache type V.",
-      "when": { "all": [
-        { "fieldId": "flashAttn", "operator": "equals", "value": "off" },
-        { "fieldId": "cacheTypeV", "operator": "inSet", "setRef": "quantizedCacheTypes" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "flashAttn",
+            "operator": "equals",
+            "value": "off"
+          },
+          {
+            "fieldId": "cacheTypeV",
+            "operator": "inSet",
+            "setRef": "quantizedCacheTypes"
+          }
+        ]
+      }
     },
     {
       "id": "flash-off-quantized-draft-v",
       "severity": "danger",
       "fieldId": "flashAttn",
       "message": "Cannot run: quantized draft V cache requires Flash Attention. Set Flash Attention to On or Auto, or use f32, f16, or bf16 for Draft cache type V.",
-      "when": { "all": [
-        { "fieldId": "flashAttn", "operator": "equals", "value": "off" },
-        { "fieldId": "specDraftTypeV", "operator": "inSet", "setRef": "quantizedCacheTypes" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "flashAttn",
+            "operator": "equals",
+            "value": "off"
+          },
+          {
+            "fieldId": "specDraftTypeV",
+            "operator": "inSet",
+            "setRef": "quantizedCacheTypes"
+          }
+        ]
+      }
     },
     {
       "id": "tensor-requires-flash",
       "severity": "danger",
       "fieldId": "splitMode",
       "message": "Cannot run: tensor split mode requires Flash Attention. Set Flash Attention to On or Auto, or choose layer split mode.",
-      "when": { "all": [
-        { "fieldId": "splitMode", "operator": "equals", "value": "tensor" },
-        { "fieldId": "flashAttn", "operator": "equals", "value": "off" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "splitMode",
+            "operator": "equals",
+            "value": "tensor"
+          },
+          {
+            "fieldId": "flashAttn",
+            "operator": "equals",
+            "value": "off"
+          }
+        ]
+      }
     },
     {
       "id": "tensor-quantized-cache",
       "severity": "danger",
       "fieldId": "splitMode",
       "message": "Cannot run: tensor split mode does not currently support quantized K or V caches. Use f32, f16, or bf16 cache types, or choose layer split mode.",
-      "when": { "all": [
-        { "fieldId": "splitMode", "operator": "equals", "value": "tensor" },
-        { "any": [
-          { "fieldId": "cacheTypeK", "operator": "inSet", "setRef": "quantizedCacheTypes" },
-          { "fieldId": "cacheTypeV", "operator": "inSet", "setRef": "quantizedCacheTypes" },
-          { "fieldId": "specDraftTypeK", "operator": "inSet", "setRef": "quantizedCacheTypes" },
-          { "fieldId": "specDraftTypeV", "operator": "inSet", "setRef": "quantizedCacheTypes" }
-        ] }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "splitMode",
+            "operator": "equals",
+            "value": "tensor"
+          },
+          {
+            "any": [
+              {
+                "fieldId": "cacheTypeK",
+                "operator": "inSet",
+                "setRef": "quantizedCacheTypes"
+              },
+              {
+                "fieldId": "cacheTypeV",
+                "operator": "inSet",
+                "setRef": "quantizedCacheTypes"
+              },
+              {
+                "fieldId": "specDraftTypeK",
+                "operator": "inSet",
+                "setRef": "quantizedCacheTypes"
+              },
+              {
+                "fieldId": "specDraftTypeV",
+                "operator": "inSet",
+                "setRef": "quantizedCacheTypes"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "tensor-fit-conflict",
       "severity": "danger",
       "fieldId": "fit",
       "message": "Cannot run: automatic Fit is not supported with tensor split mode. Set Fit to Off or use layer split mode.",
-      "when": { "all": [
-        { "fieldId": "splitMode", "operator": "equals", "value": "tensor" },
-        { "fieldId": "fit", "operator": "equals", "value": "on" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "splitMode",
+            "operator": "equals",
+            "value": "tensor"
+          },
+          {
+            "fieldId": "fit",
+            "operator": "equals",
+            "value": "on"
+          }
+        ]
+      }
     },
     {
       "id": "source-conflict",
       "severity": "warning",
       "fieldId": "modelPath",
-      "focusFieldIds": ["modelPath", "hfRepo", "modelUrl", "dockerRepo"],
+      "focusFieldIds": [
+        "modelPath",
+        "hfRepo",
+        "modelUrl",
+        "dockerRepo"
+      ],
       "message": "Conflict: multiple model sources are filled. Priority is local path, HF repo, model URL, Docker repo; lower-priority sources remain saved but are not emitted.",
-      "when": { "filledCount": {
-        "fieldIds": ["modelPath", "hfRepo", "modelUrl", "dockerRepo"],
-        "minimum": 2
-      } }
+      "when": {
+        "filledCount": {
+          "fieldIds": [
+            "modelPath",
+            "hfRepo",
+            "modelUrl",
+            "dockerRepo"
+          ],
+          "minimum": 2
+        }
+      }
     },
     {
       "id": "draft-source-conflict",
       "severity": "warning",
       "fieldId": "dflashModel",
-      "focusFieldIds": ["dflashModel", "specDraftModel", "specDraftHf"],
+      "focusFieldIds": [
+        "dflashModel",
+        "specDraftModel",
+        "specDraftHf"
+      ],
       "message": "Conflict: multiple draft model fields are filled. DFlash overrides the generic Draft model path, while Draft HF repo may still be emitted; a repo plus draft filename can also be intentional, so verify the generated command.",
-      "when": { "filledCount": {
-        "fieldIds": ["dflashModel", "specDraftModel", "specDraftHf"],
-        "minimum": 2
-      } }
+      "when": {
+        "filledCount": {
+          "fieldIds": [
+            "dflashModel",
+            "specDraftModel",
+            "specDraftHf"
+          ],
+          "minimum": 2
+        }
+      }
     },
     {
       "id": "dflash-type-override",
       "severity": "warning",
       "fieldId": "dflashModel",
       "message": "Conflict: DFlash model path forces --spec-type draft-dflash, so the manually entered Spec type is not emitted.",
-      "when": { "all": [
-        { "fieldId": "dflashModel", "operator": "filled" },
-        { "fieldId": "specType", "operator": "filled" },
-        { "fieldId": "specType", "operator": "notEquals", "value": "draft-dflash" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "dflashModel",
+            "operator": "filled"
+          },
+          {
+            "fieldId": "specType",
+            "operator": "filled"
+          },
+          {
+            "fieldId": "specType",
+            "operator": "notEquals",
+            "value": "draft-dflash"
+          }
+        ]
+      }
     },
     {
       "id": "spec-default-precedence",
       "severity": "warning",
       "fieldId": "specDefault",
       "message": "Conflict: default draftless speculative decoding has higher precedence than an explicit draft configuration. Disable Spec default if the draft model or explicit Spec type should control decoding.",
-      "when": { "all": [
-        { "fieldId": "specDefault", "operator": "equals", "value": true },
-        { "any": [
-          { "fieldId": "dflashModel", "operator": "filled" },
-          { "fieldId": "specDraftModel", "operator": "filled" },
-          { "fieldId": "specDraftHf", "operator": "filled" },
-          { "fieldId": "specType", "operator": "filled" }
-        ] }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "specDefault",
+            "operator": "equals",
+            "value": true
+          },
+          {
+            "any": [
+              {
+                "fieldId": "dflashModel",
+                "operator": "filled"
+              },
+              {
+                "fieldId": "specDraftModel",
+                "operator": "filled"
+              },
+              {
+                "fieldId": "specDraftHf",
+                "operator": "filled"
+              },
+              {
+                "fieldId": "specType",
+                "operator": "filled"
+              }
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "output-constraint-conflict",
       "severity": "warning",
       "fieldId": "grammar",
-      "focusFieldIds": ["grammar", "grammarFile", "jsonSchema", "jsonSchemaFile"],
+      "focusFieldIds": [
+        "grammar",
+        "grammarFile",
+        "jsonSchema",
+        "jsonSchemaFile"
+      ],
       "message": "Conflict: multiple output constraints are filled. Use only one of Grammar, Grammar file, JSON schema, or JSON schema file to avoid an order-dependent override.",
-      "when": { "filledCount": {
-        "fieldIds": ["grammar", "grammarFile", "jsonSchema", "jsonSchemaFile"],
-        "minimum": 2
-      } }
+      "when": {
+        "filledCount": {
+          "fieldIds": [
+            "grammar",
+            "grammarFile",
+            "jsonSchema",
+            "jsonSchemaFile"
+          ],
+          "minimum": 2
+        }
+      }
     },
     {
       "id": "prompt-source-conflict",
       "severity": "warning",
       "fieldId": "prompt",
-      "focusFieldIds": ["prompt", "promptFile", "binaryFile"],
-      "modes": ["cli"],
+      "focusFieldIds": [
+        "prompt",
+        "promptFile",
+        "binaryFile"
+      ],
+      "modes": [
+        "cli"
+      ],
       "message": "Conflict: multiple prompt sources are filled. Use Prompt, Prompt file, or Binary file—not more than one—to avoid an order-dependent override.",
-      "when": { "filledCount": {
-        "fieldIds": ["prompt", "promptFile", "binaryFile"],
-        "minimum": 2
-      } }
+      "when": {
+        "filledCount": {
+          "fieldIds": [
+            "prompt",
+            "promptFile",
+            "binaryFile"
+          ],
+          "minimum": 2
+        }
+      }
     },
     {
       "id": "chat-template-conflict",
       "severity": "warning",
       "fieldId": "chatTemplate",
-      "focusFieldIds": ["chatTemplate", "chatTemplateFile"],
+      "focusFieldIds": [
+        "chatTemplate",
+        "chatTemplateFile"
+      ],
       "message": "Conflict: both Chat template and Chat template file are filled. Choose one template source to avoid an order-dependent override.",
-      "when": { "filledCount": {
-        "fieldIds": ["chatTemplate", "chatTemplateFile"],
-        "minimum": 2
-      } }
+      "when": {
+        "filledCount": {
+          "fieldIds": [
+            "chatTemplate",
+            "chatTemplateFile"
+          ],
+          "minimum": 2
+        }
+      }
     },
     {
       "id": "rerank-pooling-conflict",
       "severity": "warning",
       "fieldId": "pooling",
-      "modes": ["server"],
+      "modes": [
+        "server"
+      ],
       "message": "Conflict: reranking requires rank pooling and overrides the selected pooling mode. Clear Pooling or set it to rank.",
-      "when": { "all": [
-        { "fieldId": "rerank", "operator": "equals", "value": true },
-        { "fieldId": "pooling", "operator": "filled" },
-        { "fieldId": "pooling", "operator": "notEquals", "value": "rank" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "rerank",
+            "operator": "equals",
+            "value": true
+          },
+          {
+            "fieldId": "pooling",
+            "operator": "filled"
+          },
+          {
+            "fieldId": "pooling",
+            "operator": "notEquals",
+            "value": "rank"
+          }
+        ]
+      }
     },
     {
       "id": "hf-file-ignored",
       "severity": "info",
       "fieldId": "hfFile",
       "message": "Ignored: HF file is emitted only when an HF repo is selected. Add an HF repo or clear HF file.",
-      "when": { "all": [
-        { "fieldId": "hfFile", "operator": "filled" },
-        { "fieldId": "hfRepo", "operator": "notFilled" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "hfFile",
+            "operator": "filled"
+          },
+          {
+            "fieldId": "hfRepo",
+            "operator": "notFilled"
+          }
+        ]
+      }
     },
     {
       "id": "tensor-split-ignored",
       "severity": "info",
       "fieldId": "tensorSplit",
       "message": "Ignored: Tensor split proportions have no effect when Split mode is none. Clear Tensor split or choose layer, row, or tensor mode.",
-      "when": { "all": [
-        { "fieldId": "tensorSplit", "operator": "filled" },
-        { "fieldId": "splitMode", "operator": "equals", "value": "none" }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "tensorSplit",
+            "operator": "filled"
+          },
+          {
+            "fieldId": "splitMode",
+            "operator": "equals",
+            "value": "none"
+          }
+        ]
+      }
     },
     {
       "id": "main-gpu-ignored",
       "severity": "info",
       "fieldId": "mainGpu",
       "message": "Ignored: Main GPU applies to none and row split modes, not layer or tensor. Clear Main GPU or choose a compatible split mode.",
-      "when": { "all": [
-        { "fieldId": "mainGpu", "operator": "filled" },
-        { "fieldId": "splitMode", "operator": "in", "values": ["layer", "tensor"] }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "mainGpu",
+            "operator": "filled"
+          },
+          {
+            "fieldId": "splitMode",
+            "operator": "in",
+            "values": [
+              "layer",
+              "tensor"
+            ]
+          }
+        ]
+      }
     },
     {
       "id": "fit-settings-ignored",
       "severity": "info",
       "fieldId": "fit",
       "message": "Ignored: Fit target and Fit context have no effect while Fit is Off. Clear those settings or enable Fit.",
-      "when": { "all": [
-        { "fieldId": "fit", "operator": "equals", "value": "off" },
-        { "any": [
-          { "fieldId": "fitTarget", "operator": "filled" },
-          { "fieldId": "fitCtx", "operator": "filled" }
-        ] }
-      ] }
+      "when": {
+        "all": [
+          {
+            "fieldId": "fit",
+            "operator": "equals",
+            "value": "off"
+          },
+          {
+            "any": [
+              {
+                "fieldId": "fitTarget",
+                "operator": "filled"
+              },
+              {
+                "fieldId": "fitCtx",
+                "operator": "filled"
+              }
+            ]
+          }
+        ]
+      }
     }
   ],
   "presets": [
@@ -328,8 +554,13 @@
       "label": "Plain",
       "group": "General",
       "description": "Starts with only the target GGUF path and adds no specialized workload or decoding strategy. Use the full category tabs to add any optional llama.cpp settings.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath"],
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath"
+      ],
       "ownedFieldIds": [],
       "values": {},
       "appliedArguments": []
@@ -339,14 +570,28 @@
       "label": "Multi-GPU",
       "group": "General",
       "description": "Starts with the target GGUF path and the device-splitting controls needed for multiple accelerators. Choose the visible devices, split mode, and proportions for the hardware you actually have.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath", "device", "splitMode", "tensorSplit"],
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath",
+        "device",
+        "splitMode",
+        "tensorSplit"
+      ],
       "ownedFieldIds": [],
       "values": {},
       "fieldPresentation": {
-        "device": { "essentialSection": "Multi-GPU setup" },
-        "splitMode": { "essentialSection": "Multi-GPU setup" },
-        "tensorSplit": { "essentialSection": "Multi-GPU setup" }
+        "device": {
+          "essentialSection": "Multi-GPU setup"
+        },
+        "splitMode": {
+          "essentialSection": "Multi-GPU setup"
+        },
+        "tensorSplit": {
+          "essentialSection": "Multi-GPU setup"
+        }
       },
       "appliedArguments": []
     },
@@ -355,88 +600,202 @@
       "label": "Default Speculative",
       "group": "Speculative",
       "description": "Starts with the target GGUF path and enables llama.cpp's current default speculative configuration. Optional n-gram tuning remains available under Speculative decoding.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath"],
-      "ownedFieldIds": ["specDefault", "specType", "dflashModel", "specDraftModel"],
-      "values": { "specDefault": true },
-      "appliedArguments": ["--spec-default"]
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath"
+      ],
+      "ownedFieldIds": [
+        "specDefault",
+        "specType",
+        "dflashModel",
+        "specDraftModel"
+      ],
+      "values": {
+        "specDefault": true
+      },
+      "appliedArguments": [
+        "--spec-default"
+      ]
     },
     {
       "id": "mtp",
       "label": "MTP",
       "group": "Speculative",
       "description": "Starts with target and MTP draft GGUF paths, then selects Multi Token Prediction decoding. Optional draft tuning remains available under Speculative decoding.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath", "specDraftModel"],
-      "ownedFieldIds": ["specDefault", "specType", "dflashModel", "specDraftModel"],
-      "values": { "specType": "draft-mtp" },
-      "fieldPresentation": {
-        "specDraftModel": { "label": "MTP model path", "essentialRole": "draft", "essentialRequired": true }
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath",
+        "specDraftModel"
+      ],
+      "ownedFieldIds": [
+        "specDefault",
+        "specType",
+        "dflashModel",
+        "specDraftModel"
+      ],
+      "values": {
+        "specType": "draft-mtp"
       },
-      "appliedArguments": ["--spec-type draft-mtp"]
+      "fieldPresentation": {
+        "specDraftModel": {
+          "label": "MTP model path",
+          "essentialRole": "draft",
+          "essentialRequired": true
+        }
+      },
+      "appliedArguments": [
+        "--spec-type draft-mtp"
+      ]
     },
     {
       "id": "dflash",
       "label": "DFlash",
       "group": "Speculative",
       "description": "Starts with target and DFlash draft GGUF paths, then selects DFlash speculative decoding. Optional draft, cache, and hardware tuning remains available in the full category tabs.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath", "dflashModel"],
-      "ownedFieldIds": ["specDefault", "specType", "dflashModel", "specDraftModel"],
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath",
+        "dflashModel"
+      ],
+      "ownedFieldIds": [
+        "specDefault",
+        "specType",
+        "dflashModel",
+        "specDraftModel"
+      ],
       "values": {},
       "fieldPresentation": {
-        "dflashModel": { "label": "DFlash model path", "essentialRole": "draft", "essentialRequired": true }
+        "dflashModel": {
+          "label": "DFlash model path",
+          "essentialRole": "draft",
+          "essentialRequired": true
+        }
       },
-      "appliedArguments": ["--spec-type draft-dflash"]
+      "appliedArguments": [
+        "--spec-type draft-dflash"
+      ]
     },
     {
       "id": "draftModel",
       "label": "Draft Model",
       "group": "Speculative",
       "description": "Starts with target and draft GGUF paths, then selects simple draft-model speculative decoding. Optional draft probability, device, GPU, and cache controls remain under Speculative decoding.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath", "specDraftModel"],
-      "ownedFieldIds": ["specDefault", "specType", "dflashModel", "specDraftModel"],
-      "values": { "specType": "draft-simple" },
-      "fieldPresentation": {
-        "specDraftModel": { "label": "Draft model path", "essentialRole": "draft", "essentialRequired": true }
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath",
+        "specDraftModel"
+      ],
+      "ownedFieldIds": [
+        "specDefault",
+        "specType",
+        "dflashModel",
+        "specDraftModel"
+      ],
+      "values": {
+        "specType": "draft-simple"
       },
-      "appliedArguments": ["--spec-type draft-simple"]
+      "fieldPresentation": {
+        "specDraftModel": {
+          "label": "Draft model path",
+          "essentialRole": "draft",
+          "essentialRequired": true
+        }
+      },
+      "appliedArguments": [
+        "--spec-type draft-simple"
+      ]
     },
     {
       "id": "eagle3",
       "label": "EAGLE-3",
       "group": "Speculative",
       "description": "Starts with target and EAGLE-3 draft GGUF paths, then selects EAGLE-3 speculative decoding. Optional draft probability, device, GPU, and cache controls remain under Speculative decoding.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath", "specDraftModel"],
-      "ownedFieldIds": ["specDefault", "specType", "dflashModel", "specDraftModel"],
-      "values": { "specType": "draft-eagle3" },
-      "fieldPresentation": {
-        "specDraftModel": { "label": "EAGLE-3 model path", "essentialRole": "draft", "essentialRequired": true }
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath",
+        "specDraftModel"
+      ],
+      "ownedFieldIds": [
+        "specDefault",
+        "specType",
+        "dflashModel",
+        "specDraftModel"
+      ],
+      "values": {
+        "specType": "draft-eagle3"
       },
-      "appliedArguments": ["--spec-type draft-eagle3"]
+      "fieldPresentation": {
+        "specDraftModel": {
+          "label": "EAGLE-3 model path",
+          "essentialRole": "draft",
+          "essentialRequired": true
+        }
+      },
+      "appliedArguments": [
+        "--spec-type draft-eagle3"
+      ]
     },
     {
       "id": "ngram",
       "label": "N-gram",
       "group": "Speculative",
       "description": "Starts with the target GGUF path and selects simple n-gram speculative decoding without a draft model. Optional n-gram length and hit controls remain under Speculative decoding.",
-      "modes": ["cli", "server"],
-      "fieldIds": ["modelPath"],
-      "ownedFieldIds": ["specDefault", "specType", "dflashModel", "specDraftModel"],
-      "values": { "specType": "ngram-simple" },
-      "appliedArguments": ["--spec-type ngram-simple"]
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath"
+      ],
+      "ownedFieldIds": [
+        "specDefault",
+        "specType",
+        "dflashModel",
+        "specDraftModel"
+      ],
+      "values": {
+        "specType": "ngram-simple"
+      },
+      "appliedArguments": [
+        "--spec-type ngram-simple"
+      ]
     },
     {
       "id": "chatApi",
       "label": "Chat / API",
       "group": "Server workloads",
       "description": "Starts with the target GGUF path for a standard chat-completion and HTTP API server. Optional listener, authentication, template, and runtime settings remain in their full category tabs.",
-      "modes": ["server"],
-      "fieldIds": ["modelPath"],
-      "ownedFieldIds": ["embedding", "rerank", "pooling"],
-      "values": { "embedding": false, "rerank": false, "pooling": "" },
+      "modes": [
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath"
+      ],
+      "ownedFieldIds": [
+        "embedding",
+        "rerank",
+        "pooling"
+      ],
+      "values": {
+        "embedding": false,
+        "rerank": false,
+        "pooling": ""
+      },
       "appliedArguments": []
     },
     {
@@ -444,22 +803,52 @@
       "label": "Embeddings",
       "group": "Server workloads",
       "description": "Starts with the target GGUF path and enables llama-server's embeddings workload. Optional pooling, normalization, batching, and listener settings remain in their full category tabs.",
-      "modes": ["server"],
-      "fieldIds": ["modelPath"],
-      "ownedFieldIds": ["embedding", "rerank", "pooling"],
-      "values": { "embedding": true, "rerank": false, "pooling": "" },
-      "appliedArguments": ["--embedding"]
+      "modes": [
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath"
+      ],
+      "ownedFieldIds": [
+        "embedding",
+        "rerank",
+        "pooling"
+      ],
+      "values": {
+        "embedding": true,
+        "rerank": false,
+        "pooling": ""
+      },
+      "appliedArguments": [
+        "--embedding"
+      ]
     },
     {
       "id": "reranking",
       "label": "Reranking",
       "group": "Server workloads",
       "description": "Starts with the target GGUF path and enables llama-server's reranking endpoint with rank pooling. Optional normalization, batching, and listener settings remain in their full category tabs.",
-      "modes": ["server"],
-      "fieldIds": ["modelPath"],
-      "ownedFieldIds": ["embedding", "rerank", "pooling"],
-      "values": { "embedding": true, "rerank": true, "pooling": "rank" },
-      "appliedArguments": ["--embedding", "--rerank", "--pooling rank"]
+      "modes": [
+        "server"
+      ],
+      "fieldIds": [
+        "modelPath"
+      ],
+      "ownedFieldIds": [
+        "embedding",
+        "rerank",
+        "pooling"
+      ],
+      "values": {
+        "embedding": true,
+        "rerank": true,
+        "pooling": "rank"
+      },
+      "appliedArguments": [
+        "--embedding",
+        "--rerank",
+        "--pooling rank"
+      ]
     }
   ],
   "categories": [
@@ -1488,28 +1877,6 @@
       "featured": true
     },
     {
-      "id": "defragThold",
-      "label": "Defrag threshold",
-      "category": "advanced",
-      "modes": [
-        "cli",
-        "server"
-      ],
-      "canonical": "--defrag-thold",
-      "aliases": [
-        "-dt"
-      ],
-      "value": {
-        "type": "integer"
-      },
-      "description": "KV cache defragmentation threshold (DEPRECATED). Leave it unset unless the workload specifically requires this advanced behavior.",
-      "serialization": {
-        "emit": "pair",
-        "preferredAlias": "-dt"
-      },
-      "deprecated": true
-    },
-    {
       "id": "parallel",
       "label": "Parallel slots",
       "category": "runtime",
@@ -1532,35 +1899,35 @@
       "featured": true
     },
     {
-      "id": "mlock",
-      "label": "MLock",
-      "category": "memory",
+      "id": "rpc",
+      "label": "RPC",
+      "category": "hardware",
       "modes": [
         "cli",
         "server"
       ],
-      "canonical": "--mlock",
+      "canonical": "--rpc",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "string"
       },
-      "description": "Force system to keep model in RAM rather than swapping or compressing. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Sets a comma-separated list of RPC servers (host:port) to offload work to. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
       "serialization": {
-        "emit": "boolean",
-        "preferredAlias": "--mlock"
+        "emit": "pair",
+        "preferredAlias": "--rpc"
       }
     },
     {
-      "id": "mmap",
-      "label": "Mmap",
+      "id": "loadMode",
+      "label": "Load mode",
       "category": "memory",
       "modes": [
         "cli",
         "server"
       ],
-      "canonical": "--mmap",
+      "canonical": "--load-mode",
       "aliases": [
-        "--no-mmap"
+        "-lm"
       ],
       "value": {
         "type": "choice",
@@ -1568,6 +1935,61 @@
           {
             "value": "",
             "label": "Unset"
+          },
+          {
+            "value": "auto",
+            "label": "Auto"
+          },
+          {
+            "value": "none",
+            "label": "None"
+          },
+          {
+            "value": "mmap",
+            "label": "mmap"
+          },
+          {
+            "value": "mlock",
+            "label": "mlock"
+          },
+          {
+            "value": "mmap+mlock",
+            "label": "mmap + mlock"
+          },
+          {
+            "value": "dio",
+            "label": "DirectIO"
+          }
+        ]
+      },
+      "description": "Sets how model weights are loaded: memory-mapped, locked in RAM, both, or read through DirectIO. Replaces the old --mlock, --no-mmap, and --direct-io switches; auto uses mmap unless a device does not support it.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "-lm"
+      }
+    },
+    {
+      "id": "lazyMode",
+      "label": "Lazy mode",
+      "category": "memory",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--lazy-mode",
+      "aliases": [
+        "-lzm"
+      ],
+      "value": {
+        "type": "choice",
+        "options": [
+          {
+            "value": "",
+            "label": "Unset"
+          },
+          {
+            "value": "auto",
+            "label": "Auto"
           },
           {
             "value": "on",
@@ -1579,53 +2001,10 @@
           }
         ]
       },
-      "description": "Controls whether to memory-map model (if mmap disabled, slower load but may reduce pageouts if not using mlock). Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Controls on-demand reading of large tensors such as per-layer embeddings. On reads their rows from disk as needed (requires mmap), auto does this only for tensors over 4 GiB, and off keeps them resident.",
       "serialization": {
-        "emit": "mapped",
-        "map": {
-          "on": "--mmap",
-          "off": "--no-mmap"
-        }
-      }
-    },
-    {
-      "id": "directIo",
-      "label": "Direct I/O",
-      "category": "memory",
-      "modes": [
-        "cli",
-        "server"
-      ],
-      "canonical": "--direct-io",
-      "aliases": [
-        "-dio",
-        "-ndio",
-        "--no-direct-io"
-      ],
-      "value": {
-        "type": "choice",
-        "options": [
-          {
-            "value": "",
-            "label": "Unset"
-          },
-          {
-            "value": "on",
-            "label": "On"
-          },
-          {
-            "value": "off",
-            "label": "Off"
-          }
-        ]
-      },
-      "description": "Uses DirectIO if available. Use it when tuning model loading, cache use, or memory pressure for the target system.",
-      "serialization": {
-        "emit": "mapped",
-        "map": {
-          "on": "--direct-io",
-          "off": "--no-direct-io"
-        }
+        "emit": "pair",
+        "preferredAlias": "-lzm"
       }
     },
     {
@@ -1750,6 +2129,65 @@
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ncmoe"
+      }
+    },
+    {
+      "id": "moeCacheMib",
+      "label": "Moe cache mib",
+      "category": "memory",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--moe-cache-mib",
+      "aliases": [],
+      "value": {
+        "type": "integer"
+      },
+      "description": "GPU cache size in MiB for the MoE experts kept in the CPU with multiple GPUs, it is split among them like the layers (--tensor-split). Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--moe-cache-mib"
+      }
+    },
+    {
+      "id": "moeCacheCpuShare",
+      "label": "Moe cache CPU share",
+      "category": "memory",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--moe-cache-cpu-share",
+      "aliases": [],
+      "value": {
+        "type": "number"
+      },
+      "description": "Share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--moe-cache-cpu-share"
+      }
+    },
+    {
+      "id": "nCpuFfn",
+      "label": "N CPU ffn",
+      "category": "runtime",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--n-cpu-ffn",
+      "aliases": [
+        "-ncffn"
+      ],
+      "value": {
+        "type": "integer"
+      },
+      "description": "Keep the dense FFN weights of the first N layers in the CPU. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "-ncffn"
       }
     },
     {
@@ -2133,6 +2571,27 @@
       "sourcePriority": 1
     },
     {
+      "id": "ple",
+      "label": "Extra GGUF shards",
+      "category": "model",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--ple",
+      "aliases": [
+        "--shard"
+      ],
+      "value": {
+        "type": "string"
+      },
+      "description": "Adds extra GGUF shards for the model, comma separated; the paths can be on different drives. Use it when selecting or configuring the model source for this command.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--ple"
+      }
+    },
+    {
       "id": "modelUrl",
       "label": "Model URL",
       "category": "model",
@@ -2222,49 +2681,6 @@
       }
     },
     {
-      "id": "hfRepoV",
-      "label": "Hugging Face repo v",
-      "category": "model",
-      "modes": [
-        "cli",
-        "server"
-      ],
-      "canonical": "--hf-repo-v",
-      "aliases": [
-        "-hfv",
-        "-hfrv"
-      ],
-      "value": {
-        "type": "string"
-      },
-      "description": "Hugging Face model repository for the vocoder model. Use it when selecting or configuring the model source for this command.",
-      "serialization": {
-        "emit": "pair",
-        "preferredAlias": "-hfv"
-      }
-    },
-    {
-      "id": "hfFileV",
-      "label": "Hugging Face file v",
-      "category": "model",
-      "modes": [
-        "cli",
-        "server"
-      ],
-      "canonical": "--hf-file-v",
-      "aliases": [
-        "-hffv"
-      ],
-      "value": {
-        "type": "string"
-      },
-      "description": "Hugging Face model file for the vocoder model. Use it when selecting or configuring the model source for this command.",
-      "serialization": {
-        "emit": "pair",
-        "preferredAlias": "-hffv"
-      }
-    },
-    {
       "id": "hfToken",
       "label": "HF token",
       "category": "model",
@@ -2322,6 +2738,44 @@
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--log-file"
+      }
+    },
+    {
+      "id": "logJsonl",
+      "label": "Log jsonl",
+      "category": "logging",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--log-jsonl",
+      "aliases": [
+        "--no-log-jsonl"
+      ],
+      "value": {
+        "type": "choice",
+        "options": [
+          {
+            "value": "",
+            "label": "Unset"
+          },
+          {
+            "value": "on",
+            "label": "On"
+          },
+          {
+            "value": "off",
+            "label": "Off"
+          }
+        ]
+      },
+      "description": "Log as JSONL (one JSON object per line) to stdout, this also disables colored logging. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "serialization": {
+        "emit": "mapped",
+        "map": {
+          "on": "--log-jsonl",
+          "off": "--no-log-jsonl"
+        }
       }
     },
     {
@@ -3210,6 +3664,24 @@
       "experimental": true
     },
     {
+      "id": "serverBase",
+      "label": "Server base",
+      "category": "advanced",
+      "modes": [
+        "cli"
+      ],
+      "canonical": "--server-base",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Connect to this server instead of starting a new one, example: 'http://localhost:9931'. Leave it unset unless the workload specifically requires this advanced behavior.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--server-base"
+      }
+    },
+    {
       "id": "verbosePrompt",
       "label": "Verbose prompt",
       "category": "logging",
@@ -3504,45 +3976,6 @@
       }
     },
     {
-      "id": "conversation",
-      "label": "Conversation mode",
-      "category": "prompt",
-      "modes": [
-        "cli"
-      ],
-      "canonical": "--conversation",
-      "aliases": [
-        "-cnv",
-        "-no-cnv",
-        "--no-conversation"
-      ],
-      "value": {
-        "type": "choice",
-        "options": [
-          {
-            "value": "",
-            "label": "Unset"
-          },
-          {
-            "value": "on",
-            "label": "On"
-          },
-          {
-            "value": "off",
-            "label": "Off"
-          }
-        ]
-      },
-      "description": "Controls whether to run in conversation mode:. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
-      "serialization": {
-        "emit": "mapped",
-        "map": {
-          "on": "--conversation",
-          "off": "--no-conversation"
-        }
-      }
-    },
-    {
       "id": "singleTurn",
       "label": "Single turn",
       "category": "prompt",
@@ -3740,6 +4173,27 @@
       }
     },
     {
+      "id": "mmprojDevice",
+      "label": "Multimodal projector device",
+      "category": "multimodal",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--mmproj-device",
+      "aliases": [
+        "-mmdev"
+      ],
+      "value": {
+        "type": "string"
+      },
+      "description": "Device to use for multimodal projector (none = don't offload, default: follows --device). Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "-mmdev"
+      }
+    },
+    {
       "id": "mediaInput",
       "label": "Media input",
       "category": "multimodal",
@@ -3795,6 +4249,84 @@
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--image-max-tokens"
+      }
+    },
+    {
+      "id": "videoFps",
+      "label": "Video fps",
+      "category": "multimodal",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--video-fps",
+      "aliases": [],
+      "value": {
+        "type": "integer"
+      },
+      "description": "Target video frame rate. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--video-fps"
+      }
+    },
+    {
+      "id": "videoTimestampInterval",
+      "label": "Video timestamp interval",
+      "category": "multimodal",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--video-timestamp-interval",
+      "aliases": [],
+      "value": {
+        "type": "integer"
+      },
+      "description": "Interval in milliseconds between text timestamps. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--video-timestamp-interval"
+      }
+    },
+    {
+      "id": "videoFfmpegDir",
+      "label": "Video ffmpeg dir",
+      "category": "multimodal",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--video-ffmpeg-dir",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Sets the path to the directory containing ffmpeg and ffprobe. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--video-ffmpeg-dir"
+      }
+    },
+    {
+      "id": "output",
+      "label": "Output file",
+      "category": "advanced",
+      "modes": [
+        "cli"
+      ],
+      "canonical": "--output",
+      "aliases": [
+        "-o",
+        "--output-file"
+      ],
+      "value": {
+        "type": "string"
+      },
+      "description": "Writes the generated output to a file. Leave it unset to print to the terminal.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "-o"
       }
     },
     {
@@ -3915,6 +4447,59 @@
       "featured": true
     },
     {
+      "id": "reasoningEffort",
+      "label": "Reasoning effort",
+      "category": "prompt",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--reasoning-effort",
+      "aliases": [],
+      "value": {
+        "type": "choice",
+        "options": [
+          {
+            "value": "",
+            "label": "Unset"
+          },
+          {
+            "value": "default",
+            "label": "Default"
+          },
+          {
+            "value": "minimal",
+            "label": "Minimal"
+          },
+          {
+            "value": "low",
+            "label": "Low"
+          },
+          {
+            "value": "medium",
+            "label": "Medium"
+          },
+          {
+            "value": "high",
+            "label": "High"
+          },
+          {
+            "value": "xhigh",
+            "label": "Xhigh"
+          },
+          {
+            "value": "max",
+            "label": "Max"
+          }
+        ]
+      },
+      "description": "Sets the reasoning effort level passed to the chat template. Default keeps the template default; the accepted levels depend on the model template.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--reasoning-effort"
+      }
+    },
+    {
       "id": "reasoningBudget",
       "label": "Reasoning budget",
       "category": "prompt",
@@ -3950,6 +4535,44 @@
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--reasoning-budget-message"
+      }
+    },
+    {
+      "id": "reasoningPreserve",
+      "label": "Reasoning preserve",
+      "category": "prompt",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--reasoning-preserve",
+      "aliases": [
+        "--no-reasoning-preserve"
+      ],
+      "value": {
+        "type": "choice",
+        "options": [
+          {
+            "value": "",
+            "label": "Unset"
+          },
+          {
+            "value": "on",
+            "label": "On"
+          },
+          {
+            "value": "off",
+            "label": "Off"
+          }
+        ]
+      },
+      "description": "Preserve reasoning trace in the full history, not just the last assistant message. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "serialization": {
+        "emit": "mapped",
+        "map": {
+          "on": "--reasoning-preserve",
+          "off": "--no-reasoning-preserve"
+        }
       }
     },
     {
@@ -4434,6 +5057,63 @@
       }
     },
     {
+      "id": "specDraftNUbatch",
+      "label": "Spec draft n ubatch",
+      "category": "speculative",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--spec-draft-n-ubatch",
+      "aliases": [],
+      "value": {
+        "type": "integer"
+      },
+      "description": "Physical maximum batch size of the draft context, use a smaller value to spare VRAM. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--spec-draft-n-ubatch"
+      }
+    },
+    {
+      "id": "specSynthLen",
+      "label": "Spec synth len",
+      "category": "speculative",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--spec-synth-len",
+      "aliases": [],
+      "value": {
+        "type": "number"
+      },
+      "description": "Target mean synthetic acceptance length, including the target token (benchmarking only). Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--spec-synth-len"
+      }
+    },
+    {
+      "id": "specSynthRates",
+      "label": "Spec synth rates",
+      "category": "speculative",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--spec-synth-rates",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Comma-separated unconditional per-position synthetic acceptance probabilities (benchmarking only). Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--spec-synth-rates"
+      }
+    },
+    {
       "id": "specDraftPSplit",
       "label": "Draft split probability",
       "category": "speculative",
@@ -4511,6 +5191,39 @@
           "on": "--spec-draft-backend-sampling",
           "off": "--no-spec-draft-backend-sampling"
         }
+      }
+    },
+    {
+      "id": "specDraftSampling",
+      "label": "Spec draft sampling",
+      "category": "speculative",
+      "modes": [
+        "cli",
+        "server"
+      ],
+      "canonical": "--spec-draft-sampling",
+      "aliases": [],
+      "value": {
+        "type": "choice",
+        "options": [
+          {
+            "value": "",
+            "label": "Unset"
+          },
+          {
+            "value": "greedy",
+            "label": "greedy"
+          },
+          {
+            "value": "probabilistic",
+            "label": "probabilistic"
+          }
+        ]
+      },
+      "description": "How the draft is sampled: greedy takes its argmax, probabilistic samples it and has the target verify by rejection sampling. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--spec-draft-sampling"
       }
     },
     {
@@ -4965,6 +5678,24 @@
       }
     },
     {
+      "id": "kvUnifiedPerSlot",
+      "label": "KV unified per slot",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--kv-unified-per-slot",
+      "aliases": [],
+      "value": {
+        "type": "integer"
+      },
+      "description": "Context limit per parallel slot. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--kv-unified-per-slot"
+      }
+    },
+    {
       "id": "checkpointMinStep",
       "label": "Checkpoint min step",
       "category": "server",
@@ -5315,6 +6046,97 @@
       }
     },
     {
+      "id": "corsOrigins",
+      "label": "Cors origins",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--cors-origins",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Comma-separated list of allowed origins for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--cors-origins"
+      }
+    },
+    {
+      "id": "corsMethods",
+      "label": "Cors methods",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--cors-methods",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Comma-separated list of allowed methods for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--cors-methods"
+      }
+    },
+    {
+      "id": "corsHeaders",
+      "label": "Cors headers",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--cors-headers",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Comma-separated list of allowed headers for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--cors-headers"
+      }
+    },
+    {
+      "id": "corsCredentials",
+      "label": "Cors credentials",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--cors-credentials",
+      "aliases": [
+        "--no-cors-credentials"
+      ],
+      "value": {
+        "type": "choice",
+        "options": [
+          {
+            "value": "",
+            "label": "Unset"
+          },
+          {
+            "value": "on",
+            "label": "On"
+          },
+          {
+            "value": "off",
+            "label": "Off"
+          }
+        ]
+      },
+      "description": "Controls whether to allow credentials for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "mapped",
+        "map": {
+          "on": "--cors-credentials",
+          "off": "--no-cors-credentials"
+        }
+      }
+    },
+    {
       "id": "apiPrefix",
       "label": "API prefix",
       "category": "server",
@@ -5413,6 +6235,24 @@
       "experimental": true
     },
     {
+      "id": "uiMcpProxyAllowPrivateUrls",
+      "label": "Web UI MCP proxy allow private urls",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--ui-mcp-proxy-allow-private-urls",
+      "aliases": [],
+      "value": {
+        "type": "boolean"
+      },
+      "description": "Allow the MCP CORS proxy to reach local or private addresses (eg MCP servers on localhost or LAN) - anyone who can reach the proxy can then reach your local network. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "boolean",
+        "preferredAlias": "--ui-mcp-proxy-allow-private-urls"
+      }
+    },
+    {
       "id": "tools",
       "label": "Built-in tools",
       "category": "server",
@@ -5428,6 +6268,81 @@
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--tools"
+      },
+      "experimental": true
+    },
+    {
+      "id": "toolsRuntime",
+      "label": "Tools runtime",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--tools-runtime",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Experimental: run tools in a separate runtime environment. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--tools-runtime"
+      },
+      "experimental": true
+    },
+    {
+      "id": "allowUnauthenticatedTools",
+      "label": "Allow unauthenticated tools",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--allow-unauthenticated-tools",
+      "aliases": [],
+      "value": {
+        "type": "boolean"
+      },
+      "description": "Allow server tools, MCP servers or MCP proxy on a non-loopback address without an API key - only for trusted networks. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "boolean",
+        "preferredAlias": "--allow-unauthenticated-tools"
+      }
+    },
+    {
+      "id": "mcpServersConfig",
+      "label": "MCP servers config",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--mcp-servers-config",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Experimental: path to JSON file with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--mcp-servers-config"
+      },
+      "experimental": true
+    },
+    {
+      "id": "mcpServersJson",
+      "label": "MCP servers JSON",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--mcp-servers-json",
+      "aliases": [],
+      "value": {
+        "type": "textarea"
+      },
+      "description": "Experimental: inline JSON with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--mcp-servers-json"
       },
       "experimental": true
     },
@@ -5471,6 +6386,24 @@
       }
     },
     {
+      "id": "uiAgent",
+      "label": "Web UI agent",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--ui-agent",
+      "aliases": [],
+      "value": {
+        "type": "boolean"
+      },
+      "description": "Enables agent mode in Llama Chat with nothing enabled on the server: the tools that run in the browser and MCP servers the browser reaches itself, no server tools and no MCP proxy. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "boolean",
+        "preferredAlias": "--ui-agent"
+      }
+    },
+    {
       "id": "ui",
       "label": "Web UI",
       "category": "server",
@@ -5507,6 +6440,43 @@
           "on": "--ui",
           "off": "--no-ui"
         }
+      }
+    },
+    {
+      "id": "connect",
+      "label": "Connect",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--connect",
+      "aliases": [],
+      "value": {
+        "type": "boolean"
+      },
+      "description": "(experimental) open a peer-to-peer tunnel for server using llama-connect. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "boolean",
+        "preferredAlias": "--connect"
+      },
+      "experimental": true
+    },
+    {
+      "id": "connectCode",
+      "label": "Connect code",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--connect-code",
+      "aliases": [],
+      "value": {
+        "type": "string"
+      },
+      "description": "Manually specify a 40-character code for --connect. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--connect-code"
       }
     },
     {
@@ -5842,6 +6812,24 @@
       }
     },
     {
+      "id": "mediaAllowPrivateUrls",
+      "label": "Media allow private urls",
+      "category": "server",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--media-allow-private-urls",
+      "aliases": [],
+      "value": {
+        "type": "boolean"
+      },
+      "description": "Allow http(s) media URLs (eg image_url) that point to local or private addresses. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "serialization": {
+        "emit": "boolean",
+        "preferredAlias": "--media-allow-private-urls"
+      }
+    },
+    {
       "id": "modelsDir",
       "label": "Router models dir",
       "category": "model",
@@ -5893,6 +6881,24 @@
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--models-max"
+      }
+    },
+    {
+      "id": "modelsMemoryMargin",
+      "label": "Models memory margin",
+      "category": "model",
+      "modes": [
+        "server"
+      ],
+      "canonical": "--models-memory-margin",
+      "aliases": [],
+      "value": {
+        "type": "integer"
+      },
+      "description": "For router server, MiB of device memory to keep free per device, unload LRU models until a new one fits. Use it when selecting or configuring the model source for this command.",
+      "serialization": {
+        "emit": "pair",
+        "preferredAlias": "--models-memory-margin"
       }
     },
     {
@@ -6026,41 +7032,39 @@
       }
     },
     {
-      "id": "modelVocoder",
-      "label": "Vocoder model",
+      "id": "ttsLang",
+      "label": "TTS lang",
       "category": "multimodal",
       "modes": [
         "server"
       ],
-      "canonical": "--model-vocoder",
-      "aliases": [
-        "-mv"
-      ],
+      "canonical": "--tts-lang",
+      "aliases": [],
       "value": {
         "type": "string"
       },
-      "description": "Loads a vocoder model for supported server audio-generation workflows. Set this only when the selected model and endpoint produce audio tokens that require vocoding.",
+      "description": "Language (ISO 639-1) for audio generation. Use it only with models and endpoints that support the corresponding media or audio capability.",
       "serialization": {
         "emit": "pair",
-        "preferredAlias": "-mv"
+        "preferredAlias": "--tts-lang"
       }
     },
     {
-      "id": "ttsUseGuideTokens",
-      "label": "TTS use guide tokens",
+      "id": "ttsVoice",
+      "label": "TTS voice",
       "category": "multimodal",
       "modes": [
         "server"
       ],
-      "canonical": "--tts-use-guide-tokens",
+      "canonical": "--tts-voice",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "string"
       },
-      "description": "Uses guide tokens to improve TTS word recall. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Voice for audio generation (model-dependent). Use it only with models and endpoints that support the corresponding media or audio capability.",
       "serialization": {
-        "emit": "boolean",
-        "preferredAlias": "--tts-use-guide-tokens"
+        "emit": "pair",
+        "preferredAlias": "--tts-voice"
       }
     },
     {

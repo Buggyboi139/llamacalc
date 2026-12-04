@@ -5,8 +5,9 @@ const path = require('node:path');
 const { parseHelpTable } = require('./audit-flags.js');
 
 const root = path.join(__dirname, '..');
-const cliPath = process.argv[2] || '/home/dsmason321/llama.cpp/tools/cli/README.md';
-const serverPath = process.argv[3] || '/home/dsmason321/llama.cpp/tools/server/README.md';
+const llamaDir = process.env.LLAMA_CPP_DIR || '/media/dsmason321/CRUCIAL500/apps/llama.cpp';
+const cliPath = process.argv[2] || path.join(llamaDir, 'tools/cli/README.md');
+const serverPath = process.argv[3] || path.join(llamaDir, 'tools/server/README.md');
 const current = JSON.parse(fs.readFileSync(path.join(root, 'flags.json'), 'utf8'));
 
 const rows = [
@@ -44,6 +45,7 @@ for (const row of rows) {
 
 const legacyByAlias = new Map();
 const legacySources = ['script.js', 'index.html']
+    .filter(file => fs.existsSync(path.join(root, file)))
     .map(file => fs.readFileSync(path.join(root, file), 'utf8'))
     .join('\n');
 for (const match of legacySources.matchAll(/\['([^']+)','([^']+)','(?:[^']+)',\s*'(-{1,2}[^']+)'/g)) {
@@ -299,7 +301,16 @@ const flags = groups.sort((a, b) => a.order - b.order).map(group => {
         description: custom?.description || manual?.description || `${summaryFromUpstream(group.rows[0].explanation, label)} ${categoryFollowups[category]}`,
         serialization: manual?.serialization || inferred.serialization
     };
-    if (record.value.type === 'choice') {
+    if (existing && !custom) {
+        // Keep curated metadata for options that already exist; refresh only what upstream owns.
+        const kept = { ...existing, modes, canonical, aliases: record.aliases };
+        delete kept.deprecated;
+        delete kept.experimental;
+        if (group.rows.some(row => /DEPRECATED/i.test(row.explanation))) kept.deprecated = true;
+        if (group.rows.some(row => /experimental/i.test(row.explanation))) kept.experimental = true;
+        return kept;
+    }
+    if (record.value.type === 'choice' && record.value.options) {
         record.value.options = record.value.options.map(option => typeof option === 'string'
             ? { value: option, label: option ? option[0].toUpperCase() + option.slice(1) : 'Unset' }
             : option);
@@ -319,6 +330,7 @@ const flags = groups.sort((a, b) => a.order - b.order).map(group => {
 
 const output = {
     ...current,
+    meta: { ...current.meta, auditedAt: new Date().toISOString().slice(0, 10) },
     fields: current.fields,
     flags
 };
