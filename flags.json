@@ -1,7 +1,7 @@
 {
   "meta": {
     "schemaVersion": 2,
-    "auditedAt": "2026-12-03",
+    "auditedAt": "2026-12-04",
     "sources": {
       "cli": "https://github.com/ggml-org/llama.cpp/blob/master/tools/cli/README.md",
       "server": "https://github.com/ggml-org/llama.cpp/blob/master/tools/server/README.md"
@@ -52,6 +52,10 @@
       {
         "value": "bf16",
         "label": "bf16"
+      },
+      {
+        "value": "f8_e4m3",
+        "label": "f8_e4m3"
       },
       {
         "value": "q8_0",
@@ -121,6 +125,7 @@
   },
   "validationSets": {
     "quantizedCacheTypes": [
+      "f8_e4m3",
       "q8_0",
       "q4_0",
       "q4_1",
@@ -546,6 +551,51 @@
           }
         ]
       }
+    },
+    {
+      "id": "public-server",
+      "severity": "warning",
+      "fieldId": "host",
+      "modes": [
+        "server"
+      ],
+      "message": "Server is bound to 0.0.0.0 without an API key or API key file.",
+      "when": {
+        "all": [
+          {
+            "fieldId": "host",
+            "operator": "equals",
+            "value": "0.0.0.0"
+          },
+          {
+            "fieldId": "apiKey",
+            "operator": "notFilled"
+          },
+          {
+            "fieldId": "apiKeyFile",
+            "operator": "notFilled"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tensor-split-format",
+      "severity": "warning",
+      "fieldId": "tensorSplit",
+      "message": "Tensor split contains unusual characters; use comma-separated proportions such as 1,1 or 3,1.",
+      "when": {
+        "all": [
+          {
+            "fieldId": "tensorSplit",
+            "operator": "filled"
+          },
+          {
+            "fieldId": "tensorSplit",
+            "operator": "notMatches",
+            "pattern": "^[0-9.,\\s]+$"
+          }
+        ]
+      }
     }
   ],
   "presets": [
@@ -898,7 +948,7 @@
     },
     {
       "id": "presets",
-      "label": "Presets & actions"
+      "label": "Model defaults & actions"
     },
     {
       "id": "advanced",
@@ -922,7 +972,7 @@
       "value": {
         "type": "action"
       },
-      "description": "Prints usage and exit. Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Prints usage and exit.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-h"
@@ -941,7 +991,7 @@
       "value": {
         "type": "action"
       },
-      "description": "Shows version and build info. Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Shows version and build info.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--version"
@@ -962,7 +1012,7 @@
       "value": {
         "type": "action"
       },
-      "description": "Shows list of models in cache. This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Shows list of models in cache.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-cl"
@@ -981,7 +1031,7 @@
       "value": {
         "type": "action"
       },
-      "description": "Prints source-able bash completion script for llamacpp. This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Prints source-able bash completion script for llama.cpp.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--completion-bash"
@@ -1000,14 +1050,14 @@
         "-t"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "-1"
       },
-      "description": "Sets the number of CPU threads to use during generation. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets the number of CPU threads to use during generation.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-t"
-      },
-      "featured": true
+      }
     },
     {
       "id": "threadsBatch",
@@ -1022,14 +1072,14 @@
         "-tb"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "same as --threads"
       },
-      "description": "Sets the number of threads to use during batch and prompt processing. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets the number of threads to use during batch and prompt processing.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-tb"
-      },
-      "featured": true
+      }
     },
     {
       "id": "cpuMask",
@@ -1046,7 +1096,7 @@
       "value": {
         "type": "string"
       },
-      "description": "CPU affinity mask: arbitrarily long hex Complements cpu-range. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "CPU affinity mask: arbitrarily long hex. Complements cpu-range.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-C"
@@ -1067,7 +1117,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Range of CPUs for affinity Complements --cpu-mask. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Range of CPUs for affinity. Complements --cpu-mask.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-Cr"
@@ -1085,9 +1135,10 @@
       "aliases": [],
       "value": {
         "type": "choice",
-        "optionsRef": "binary"
+        "optionsRef": "binary",
+        "upstreamDefault": "0"
       },
-      "description": "Uses strict CPU placement. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Uses strict CPU placement.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--cpu-strict"
@@ -1104,9 +1155,10 @@
       "canonical": "--prio",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0"
       },
-      "description": "Sets process/thread priority : low(-1), normal(0), medium(1), high(2), realtime(3). Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets process/thread priority : low(-1), normal(0), medium(1), high(2), realtime(3).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--prio"
@@ -1123,9 +1175,10 @@
       "canonical": "--poll",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "50"
       },
-      "description": "Uses polling level to wait for work (0 - no polling, default: 50). Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Uses polling level to wait for work (0 - no polling, default: 50).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--poll"
@@ -1149,9 +1202,10 @@
         "-Cb"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "same as --cpu-mask"
       },
-      "description": "CPU affinity mask: arbitrarily long hex Complements cpu-range-batch. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "CPU affinity mask: arbitrarily long hex. Complements cpu-range-batch.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-Cb"
@@ -1172,7 +1226,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Ranges of CPUs for affinity Complements --cpu-mask-batch. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Ranges of CPUs for affinity. Complements --cpu-mask-batch.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-Crb"
@@ -1190,9 +1244,10 @@
       "aliases": [],
       "value": {
         "type": "choice",
-        "optionsRef": "binary"
+        "optionsRef": "binary",
+        "upstreamDefault": "same as --cpu-strict"
       },
-      "description": "Uses strict CPU placement. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Uses strict CPU placement.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--cpu-strict-batch"
@@ -1209,9 +1264,10 @@
       "canonical": "--prio-batch",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0"
       },
-      "description": "Sets process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--prio-batch"
@@ -1229,9 +1285,10 @@
       "aliases": [],
       "value": {
         "type": "choice",
-        "optionsRef": "binary"
+        "optionsRef": "binary",
+        "upstreamDefault": "same as --poll"
       },
-      "description": "Uses polling to wait for work. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Uses polling to wait for work.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--poll-batch"
@@ -1250,14 +1307,14 @@
         "-c"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0, 0 = loaded from model"
       },
-      "description": "Size of the prompt context. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Size of the prompt context.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-c"
-      },
-      "featured": true
+      }
     },
     {
       "id": "predict",
@@ -1273,14 +1330,14 @@
         "--n-predict"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "-1, -1 = infinity"
       },
-      "description": "Sets the number of tokens to predict. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets the number of tokens to predict.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-n"
-      },
-      "featured": true
+      }
     },
     {
       "id": "batchSize",
@@ -1295,14 +1352,14 @@
         "-b"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "2048"
       },
-      "description": "Logical maximum batch size. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Logical maximum batch size.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-b"
-      },
-      "featured": true
+      }
     },
     {
       "id": "ubatchSize",
@@ -1317,14 +1374,14 @@
         "-ub"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "512"
       },
-      "description": "Physical maximum batch size. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Physical maximum batch size.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ub"
-      },
-      "featured": true
+      }
     },
     {
       "id": "keep",
@@ -1337,9 +1394,10 @@
       "canonical": "--keep",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0, -1 = all"
       },
-      "description": "Sets the number of tokens to keep from the initial prompt. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets the number of tokens to keep from the initial prompt.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--keep"
@@ -1356,9 +1414,10 @@
       "canonical": "--swa-full",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "false"
       },
-      "description": "Uses full-size SWA cache. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Uses full-size SWA cache.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--swa-full"
@@ -1367,7 +1426,7 @@
     {
       "id": "flashAttn",
       "label": "Flash attention",
-      "category": "advanced",
+      "category": "memory",
       "modes": [
         "cli",
         "server"
@@ -1395,14 +1454,14 @@
             "value": "auto",
             "label": "Auto"
           }
-        ]
+        ],
+        "upstreamDefault": "auto"
       },
-      "description": "Sets Flash Attention use ('on', 'off', or 'auto', default: 'auto'). Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Sets Flash Attention use ('on', 'off', or 'auto', default: 'auto').",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-fa"
-      },
-      "featured": true
+      }
     },
     {
       "id": "prompt",
@@ -1418,12 +1477,11 @@
       "value": {
         "type": "textarea"
       },
-      "description": "Prompt to start generation with; for system message, use -sys. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Prompt to start generation with; for system message, use -sys.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-p"
-      },
-      "featured": true
+      }
     },
     {
       "id": "perf",
@@ -1452,9 +1510,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "false"
       },
-      "description": "Controls whether to enable internal libllama performance timings. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Controls whether to enable internal libllama performance timings.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -1466,7 +1525,7 @@
     {
       "id": "promptFile",
       "label": "Prompt file",
-      "category": "advanced",
+      "category": "prompt",
       "modes": [
         "cli"
       ],
@@ -1475,9 +1534,10 @@
         "-f"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "A file containing the prompt. Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "A file containing the prompt.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-f"
@@ -1486,7 +1546,7 @@
     {
       "id": "binaryFile",
       "label": "Binary file",
-      "category": "advanced",
+      "category": "prompt",
       "modes": [
         "cli"
       ],
@@ -1495,9 +1555,10 @@
         "-bf"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "Binary file containing the prompt. Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Binary file containing the prompt.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-bf"
@@ -1531,9 +1592,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "true"
       },
-      "description": "Controls whether to process escapes sequences (\\n, \\r, \\t, \\', \\\", \\\\). Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Controls whether to process escapes sequences (\\n, \\r, \\t, \\', \\\", \\\\).",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -1573,7 +1635,7 @@
           }
         ]
       },
-      "description": "RoPE frequency scaling method, defaults to linear unless specified by the model. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "RoPE frequency scaling method, defaults to linear unless specified by the model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--rope-scaling"
@@ -1592,7 +1654,7 @@
       "value": {
         "type": "number"
       },
-      "description": "RoPE context scaling factor, expands context by a factor of N. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "RoPE context scaling factor, expands context by a factor of N.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--rope-scale"
@@ -1609,9 +1671,10 @@
       "canonical": "--rope-freq-base",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "loaded from model"
       },
-      "description": "RoPE base frequency, used by NTK-aware scaling. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "RoPE base frequency, used by NTK-aware scaling.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--rope-freq-base"
@@ -1630,7 +1693,7 @@
       "value": {
         "type": "number"
       },
-      "description": "RoPE frequency scaling factor, expands context by a factor of 1/N. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "RoPE frequency scaling factor, expands context by a factor of 1/N.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--rope-freq-scale"
@@ -1647,9 +1710,10 @@
       "canonical": "--yarn-orig-ctx",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0 = model training context size"
       },
-      "description": "YaRN: original context size of model. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "YaRN: original context size of model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--yarn-orig-ctx"
@@ -1666,9 +1730,10 @@
       "canonical": "--yarn-ext-factor",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "-1.00, 0.0 = full interpolation"
       },
-      "description": "YaRN: extrapolation mix factor. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "YaRN: extrapolation mix factor.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--yarn-ext-factor"
@@ -1685,9 +1750,10 @@
       "canonical": "--yarn-attn-factor",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "-1.00"
       },
-      "description": "YaRN: scale sqrt(t) or attention magnitude. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "YaRN: scale sqrt(t) or attention magnitude.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--yarn-attn-factor"
@@ -1704,9 +1770,10 @@
       "canonical": "--yarn-beta-slow",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "-1.00"
       },
-      "description": "YaRN: high correction dim or alpha. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "YaRN: high correction dim or alpha.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--yarn-beta-slow"
@@ -1723,9 +1790,10 @@
       "canonical": "--yarn-beta-fast",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "-1.00"
       },
-      "description": "YaRN: low correction dim or beta. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "YaRN: low correction dim or beta.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--yarn-beta-fast"
@@ -1760,17 +1828,17 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to enable KV cache offloading. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Controls whether to enable KV cache offloading.",
       "serialization": {
         "emit": "mapped",
         "map": {
           "on": "--kv-offload",
           "off": "--no-kv-offload"
         }
-      },
-      "featured": true
+      }
     },
     {
       "id": "repack",
@@ -1800,9 +1868,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to enable weight repacking. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Controls whether to enable weight repacking.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -1824,7 +1893,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Bypass host buffer allowing extra buffers to be used. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Bypass host buffer allowing extra buffers to be used.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--no-host"
@@ -1844,14 +1913,14 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "cacheTypes"
+        "optionsRef": "cacheTypes",
+        "upstreamDefault": "f16"
       },
-      "description": "KV cache data type for K. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "KV cache data type for K.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ctk"
-      },
-      "featured": true
+      }
     },
     {
       "id": "cacheTypeV",
@@ -1867,14 +1936,14 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "cacheTypes"
+        "optionsRef": "cacheTypes",
+        "upstreamDefault": "f16"
       },
-      "description": "KV cache data type for V. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "KV cache data type for V.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ctv"
-      },
-      "featured": true
+      }
     },
     {
       "id": "parallel",
@@ -1889,14 +1958,14 @@
         "-np"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "1"
       },
-      "description": "Sets the number of parallel sequences to decode. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets the number of parallel sequences to decode.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-np"
-      },
-      "featured": true
+      }
     },
     {
       "id": "rpc",
@@ -1911,7 +1980,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets a comma-separated list of RPC servers (host:port) to offload work to. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Comma-separated list of RPC servers (host:port).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--rpc"
@@ -1960,9 +2029,10 @@
             "value": "dio",
             "label": "DirectIO"
           }
-        ]
+        ],
+        "upstreamDefault": "auto"
       },
-      "description": "Sets how model weights are loaded: memory-mapped, locked in RAM, both, or read through DirectIO. Replaces the old --mlock, --no-mmap, and --direct-io switches; auto uses mmap unless a device does not support it.",
+      "description": "Model loading mode.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-lm"
@@ -1999,9 +2069,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "auto"
       },
-      "description": "Controls on-demand reading of large tensors such as per-layer embeddings. On reads their rows from disk as needed (requires mmap), auto does this only for tensors over 4 GiB, and off keeps them resident.",
+      "description": "On-demand reading of certain tensors, for example per-layer embeddings.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-lzm"
@@ -2021,7 +2092,7 @@
         "type": "choice",
         "optionsRef": "numa"
       },
-      "description": "Attempt optimizations that help on some NUMA systems. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Attempt optimizations that help on some NUMA systems.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--numa"
@@ -2042,12 +2113,11 @@
       "value": {
         "type": "string"
       },
-      "description": "Comma-separated list of devices to use for offloading (none = don't offload). Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Comma-separated list of devices to use for offloading (none = don't offload).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-dev"
-      },
-      "featured": true
+      }
     },
     {
       "id": "listDevices",
@@ -2062,7 +2132,7 @@
       "value": {
         "type": "action"
       },
-      "description": "Prints list of available devices and exit. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Prints list of available devices and exit.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--list-devices"
@@ -2081,11 +2151,12 @@
         "-ot"
       ],
       "value": {
-        "type": "string"
+        "type": "textarea",
+        "placeholder": "blk\\.0\\.ffn_.*=CPU (one per line or comma-separated)"
       },
-      "description": "Override tensor buffer type. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Override tensor buffer type.",
       "serialization": {
-        "emit": "pair",
+        "emit": "repeat-pair",
         "preferredAlias": "-ot"
       }
     },
@@ -2104,7 +2175,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Keep all Mixture of Experts (MoE) weights in the CPU. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Keep all Mixture of Experts (MoE) weights in the CPU.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-cmoe"
@@ -2125,7 +2196,7 @@
       "value": {
         "type": "integer"
       },
-      "description": "Keep the Mixture of Experts (MoE) weights of the first N layers in the CPU. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Keep the Mixture of Experts (MoE) weights of the first N layers in the CPU.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ncmoe"
@@ -2142,9 +2213,10 @@
       "canonical": "--moe-cache-mib",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0, disabled"
       },
-      "description": "GPU cache size in MiB for the MoE experts kept in the CPU with multiple GPUs, it is split among them like the layers (--tensor-split). Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "GPU cache size in MiB for the MoE experts kept in the CPU. with multiple GPUs, it is split among them like the layers (--tensor-split).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--moe-cache-mib"
@@ -2161,9 +2233,10 @@
       "canonical": "--moe-cache-cpu-share",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.00"
       },
-      "description": "Share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Share of the MoE cache misses that the CPU computes from the host experts instead of uploading them to the GPU once the cache is full, from 0 to 1.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--moe-cache-cpu-share"
@@ -2184,7 +2257,7 @@
       "value": {
         "type": "integer"
       },
-      "description": "Keep the dense FFN weights of the first N layers in the CPU. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Keep the dense FFN weights of the first N layers in the CPU.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ncffn"
@@ -2204,14 +2277,19 @@
         "--n-gpu-layers"
       ],
       "value": {
-        "type": "integer"
+        "type": "string",
+        "placeholder": "auto, all, or layer count",
+        "upstreamDefault": "auto"
       },
-      "description": "Max number of layers to store in VRAM, either an exact number, 'auto', or 'all'. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Max. number of layers to store in VRAM, either an exact number, 'auto', or 'all'.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ngl"
       },
-      "featured": true
+      "validation": {
+        "pattern": "^(?:auto|all|-?\\d+)$",
+        "message": "GPU layers must be an integer, auto, or all."
+      }
     },
     {
       "id": "splitMode",
@@ -2250,7 +2328,7 @@
           }
         ]
       },
-      "description": "How to split the model across multiple GPUs, one of:. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "How to split the model across multiple GPUs, one of.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-sm"
@@ -2272,7 +2350,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Fraction of the model to offload to each GPU, comma-separated list of proportions, eg 3,1. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Fraction of the model to offload to each GPU, comma-separated list of proportions, e.g. 3,1.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ts"
@@ -2291,9 +2369,10 @@
         "-mg"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0"
       },
-      "description": "The GPU to use for the model (with split-mode = none), or for intermediate results and KV (with split-mode = row). Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "The GPU to use for the model (with split-mode = none), or for intermediate results and KV (with split-mode = row).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-mg"
@@ -2302,7 +2381,7 @@
     {
       "id": "fit",
       "label": "Fit mode",
-      "category": "advanced",
+      "category": "hardware",
       "modes": [
         "cli",
         "server"
@@ -2326,9 +2405,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "on"
       },
-      "description": "Controls whether to adjust unset arguments to fit in device memory ('on' or 'off', default: 'on'). Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Controls whether to adjust unset arguments to fit in device memory ('on' or 'off', default: 'on').",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-fit"
@@ -2347,9 +2427,10 @@
         "-fitt"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "1024 (env: LLAMA_ARG_FIT_TARGET"
       },
-      "description": "Target margin per device for --fit, comma-separated list of values, single value is broadcast across all devices, default: 1024. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Target margin per device for --fit, comma-separated list of values, single value is broadcast across all devices, default: 1024.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-fitt"
@@ -2368,9 +2449,10 @@
         "-fitc"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "4096 (env: LLAMA_ARG_FIT_CTX"
       },
-      "description": "Minimum ctx size that can be set by --fit option, default: 4096. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Minimum ctx size that can be set by --fit option, default: 4096.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-fitc"
@@ -2387,9 +2469,10 @@
       "canonical": "--check-tensors",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "false"
       },
-      "description": "Check model tensor data for invalid values. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Check model tensor data for invalid values.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--check-tensors"
@@ -2408,7 +2491,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Advanced option to override model metadata by key to specify multiple overrides, either use comma-separated values. Use it when selecting or configuring the model source for this command.",
+      "description": "Advanced option to override model metadata by key. to specify multiple overrides, either use comma-separated values.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--override-kv"
@@ -2441,9 +2524,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "true"
       },
-      "description": "Controls whether to offload host tensor operations to device. Set it only when device placement or accelerator behavior needs to differ from automatic selection.",
+      "description": "Controls whether to offload host tensor operations to device.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -2465,7 +2549,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets the path to LoRA adapter (use comma-separated values to load multiple adapters). Use it when applying an adapter or control vector to the loaded model.",
+      "description": "Sets the path to LoRA adapter (use comma-separated values to load multiple adapters).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--lora"
@@ -2482,9 +2566,10 @@
       "canonical": "--lora-scaled",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "string",
+        "placeholder": "adapter.gguf:0.5,other.gguf:1.0"
       },
-      "description": "Sets the path to LoRA adapter with user defined scaling (format: FNAME:SCALE,). Use it when applying an adapter or control vector to the loaded model.",
+      "description": "Sets the path to LoRA adapter with user defined scaling (format: FNAME:SCALE,...).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--lora-scaled"
@@ -2503,7 +2588,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Add a control vector. Use it when applying an adapter or control vector to the loaded model.",
+      "description": "Add a control vector.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--control-vector"
@@ -2520,9 +2605,10 @@
       "canonical": "--control-vector-scaled",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "string",
+        "placeholder": "vector.gguf:0.5,other.gguf:1.0"
       },
-      "description": "Add a control vector with user defined scaling SCALE. Use it when applying an adapter or control vector to the loaded model.",
+      "description": "Add a control vector with user defined scaling SCALE.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--control-vector-scaled"
@@ -2539,12 +2625,17 @@
       "canonical": "--control-vector-layer-range",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "string",
+        "placeholder": "1 10"
       },
-      "description": "Layer range to apply the control vector(s) to, start and end inclusive. Use it when applying an adapter or control vector to the loaded model.",
+      "description": "Layer range to apply the control vector(s) to, start and end inclusive.",
       "serialization": {
-        "emit": "pair",
+        "emit": "split-pair",
         "preferredAlias": "--control-vector-layer-range"
+      },
+      "validation": {
+        "pattern": "^-?\\d+\\s+-?\\d+$",
+        "message": "Enter start and end layer integers separated by a space (for example, 1 10)."
       }
     },
     {
@@ -2562,12 +2653,11 @@
       "value": {
         "type": "string"
       },
-      "description": "Controls model path for llama.cpp. Use it when selecting or configuring the model source for this command.",
+      "description": "Model path to load.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-m"
       },
-      "featured": true,
       "sourcePriority": 1
     },
     {
@@ -2585,7 +2675,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Adds extra GGUF shards for the model, comma separated; the paths can be on different drives. Use it when selecting or configuring the model source for this command.",
+      "description": "Extra GGUF shards for the model, comma separated; may be given more than once.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--ple"
@@ -2606,7 +2696,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Controls model url for llama.cpp. Use it when selecting or configuring the model source for this command.",
+      "description": "Model download url.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-mu"
@@ -2628,7 +2718,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Docker Hub model repository repo is optional, default to ai/ quant is optional, default to :latest. Use it when selecting or configuring the model source for this command.",
+      "description": "Docker Hub model repository. repo is optional, default to ai/. quant is optional, default to :latest.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-dr"
@@ -2651,12 +2741,11 @@
       "value": {
         "type": "string"
       },
-      "description": "Hugging Face model repository; quant is optional, case-insensitive, default to Q4_K_M, or falls back to the first file in the repo if Q4_K_M doesn't exist. Use it when selecting or configuring the model source for this command.",
+      "description": "Hugging Face model repository; quant is optional, case-insensitive, default to Q4_K_M, or falls back to the first file in the repo if Q4_K_M doesn't exist.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-hf"
       },
-      "featured": true,
       "sourcePriority": 2
     },
     {
@@ -2674,7 +2763,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Hugging Face model file If specified, it will override the quant in --hf-repo. Use it when selecting or configuring the model source for this command.",
+      "description": "Hugging Face model file. If specified, it will override the quant in --hf-repo.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-hff"
@@ -2693,9 +2782,10 @@
         "-hft"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "value from HF_TOKEN environment variable"
       },
-      "description": "Hugging Face access token. Use it when selecting or configuring the model source for this command.",
+      "description": "Hugging Face access token.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-hft"
@@ -2715,7 +2805,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Controls disable logs for llama.cpp. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Controls disable logs for llama.cpp.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--log-disable"
@@ -2734,7 +2824,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Controls log file for llama.cpp. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Controls log file for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--log-file"
@@ -2767,9 +2857,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "disabled"
       },
-      "description": "Log as JSONL (one JSON object per line) to stdout, this also disables colored logging. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Log as JSONL (one JSON object per line) to stdout, this also disables colored logging.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -2807,7 +2898,8 @@
             "value": "auto",
             "label": "Auto"
           }
-        ]
+        ],
+        "upstreamDefault": "auto"
       },
       "description": "Controls whether diagnostic log messages use terminal colors. Automatic mode enables colors only when llama.cpp detects an interactive terminal.",
       "serialization": {
@@ -2830,7 +2922,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Sets verbosity level to infinity (ie log all messages, useful for debugging). Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Sets verbosity level to infinity (i.e. log all messages, useful for debugging).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-v"
@@ -2868,9 +2960,10 @@
         "--log-verbosity"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "3"
       },
-      "description": "Sets the verbosity threshold Messages with a higher verbosity will be ignored Values:. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Sets the verbosity threshold. Messages with a higher verbosity will be ignored. Values.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-lv"
@@ -2905,7 +2998,7 @@
           }
         ]
       },
-      "description": "Enables prefix in log messages. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Enables prefix in log messages.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -2943,7 +3036,7 @@
           }
         ]
       },
-      "description": "Enables timestamps in log messages. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Enables timestamps in log messages.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -2967,9 +3060,10 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "cacheTypes"
+        "optionsRef": "cacheTypes",
+        "upstreamDefault": "f16"
       },
-      "description": "KV cache data type for K for the draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "KV cache data type for K for the draft model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ctkd"
@@ -2990,9 +3084,10 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "cacheTypes"
+        "optionsRef": "cacheTypes",
+        "upstreamDefault": "f16"
       },
-      "description": "KV cache data type for V for the draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "KV cache data type for V for the draft model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ctvd"
@@ -3009,9 +3104,10 @@
       "canonical": "--samplers",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "penalties;dry;top_n_sigma;top_k;typ_p;top_p;min_p;xtc;tem…"
       },
-      "description": "Samplers that will be used for generation in the order, separated by ';'. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Samplers that will be used for generation in the order, separated by ';'.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--samplers"
@@ -3030,9 +3126,10 @@
         "-s"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "-1, use random seed for -1"
       },
-      "description": "Controls seed for llama.cpp. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Controls seed for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-s"
@@ -3051,9 +3148,10 @@
         "--sampling-seq"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "edskypmxt"
       },
-      "description": "Simplified sequence for samplers that will be used. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Simplified sequence for samplers that will be used.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--sampler-seq"
@@ -3072,7 +3170,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Ignore end of stream token and continue generating (implies --logit-bias EOS-inf). Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Ignore end of stream token and continue generating (implies --logit-bias EOS-inf).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--ignore-eos"
@@ -3091,9 +3189,10 @@
         "--temperature"
       ],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.80"
       },
-      "description": "Controls temperature for llama.cpp. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Controls temperature for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--temp"
@@ -3110,9 +3209,10 @@
       "canonical": "--top-k",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "40, 0 = disabled"
       },
-      "description": "Controls top k for llama.cpp. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Controls top k for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--top-k"
@@ -3129,9 +3229,10 @@
       "canonical": "--top-p",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.95, 1.0 = disabled"
       },
-      "description": "Controls top p for llama.cpp. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Controls top p for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--top-p"
@@ -3148,9 +3249,10 @@
       "canonical": "--min-p",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.05, 0.0 = disabled"
       },
-      "description": "Controls min p for llama.cpp. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Controls min p for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--min-p"
@@ -3169,9 +3271,10 @@
         "--top-n-sigma"
       ],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "-1.00, -1.0 = disabled"
       },
-      "description": "Top-n-sigma sampling. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Top-n-sigma sampling.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--top-nsigma"
@@ -3188,9 +3291,10 @@
       "canonical": "--xtc-probability",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.00, 0.0 = disabled"
       },
-      "description": "Controls xtc probability for llama.cpp. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Controls xtc probability for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--xtc-probability"
@@ -3207,9 +3311,10 @@
       "canonical": "--xtc-threshold",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.10, 1.0 = disabled"
       },
-      "description": "Controls xtc threshold for llama.cpp. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Controls xtc threshold for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--xtc-threshold"
@@ -3228,9 +3333,10 @@
         "--typical-p"
       ],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "1.00, 1.0 = disabled"
       },
-      "description": "Locally typical sampling, parameter p. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Locally typical sampling, parameter p.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--typical"
@@ -3247,9 +3353,10 @@
       "canonical": "--repeat-last-n",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "64, 0 = disabled"
       },
-      "description": "Last n tokens to consider for penalize. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Last n tokens to consider for penalize.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--repeat-last-n"
@@ -3266,9 +3373,10 @@
       "canonical": "--repeat-penalty",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "1.00, 1.0 = disabled"
       },
-      "description": "Penalize repeat sequence of tokens. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Penalize repeat sequence of tokens.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--repeat-penalty"
@@ -3285,9 +3393,10 @@
       "canonical": "--presence-penalty",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.00, 0.0 = disabled"
       },
-      "description": "Repeat alpha presence penalty. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Repeat alpha presence penalty.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--presence-penalty"
@@ -3304,9 +3413,10 @@
       "canonical": "--frequency-penalty",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.00, 0.0 = disabled"
       },
-      "description": "Repeat alpha frequency penalty. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Repeat alpha frequency penalty.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--frequency-penalty"
@@ -3323,9 +3433,10 @@
       "canonical": "--dry-multiplier",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.00, 0.0 = disabled"
       },
-      "description": "Sets DRY sampling multiplier. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Sets DRY sampling multiplier.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--dry-multiplier"
@@ -3342,9 +3453,10 @@
       "canonical": "--dry-base",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "1.75"
       },
-      "description": "Sets DRY sampling base value. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Sets DRY sampling base value.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--dry-base"
@@ -3361,9 +3473,10 @@
       "canonical": "--dry-allowed-length",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "2"
       },
-      "description": "Sets allowed length for DRY sampling. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Sets allowed length for DRY sampling.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--dry-allowed-length"
@@ -3380,9 +3493,10 @@
       "canonical": "--dry-penalty-last-n",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "64, 0 = disable"
       },
-      "description": "Sets DRY penalty for the last n tokens. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Sets DRY penalty for the last n tokens.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--dry-penalty-last-n"
@@ -3399,11 +3513,12 @@
       "canonical": "--dry-sequence-breaker",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "textarea",
+        "placeholder": "One breaker per line, or none to disable defaults"
       },
-      "description": "Add sequence breaker for DRY sampling, clearing out default breakers ('\\n', ':', '\"', '*') in the process; use \"none\" to not use any sequence breakers. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Add sequence breaker for DRY sampling, clearing out default breakers ('\\n', ':', '\"', '*') in the process; use \"none\" to not use any sequence breakers.",
       "serialization": {
-        "emit": "pair",
+        "emit": "repeat-pair",
         "preferredAlias": "--dry-sequence-breaker"
       }
     },
@@ -3418,9 +3533,10 @@
       "canonical": "--adaptive-target",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "-1.00"
       },
-      "description": "Adaptive-p: select tokens near this probability (valid range 00 to 10; negative = disabled). Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Adaptive-p: select tokens near this probability (valid range 0.0 to 1.0; negative = disabled).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--adaptive-target"
@@ -3437,9 +3553,10 @@
       "canonical": "--adaptive-decay",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.90"
       },
-      "description": "Adaptive-p: decay rate for target adaptation over time lower values are more reactive, higher values are more stable. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Adaptive-p: decay rate for target adaptation over time. lower values are more reactive, higher values are more stable.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--adaptive-decay"
@@ -3456,9 +3573,10 @@
       "canonical": "--dynatemp-range",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.00, 0.0 = disabled"
       },
-      "description": "Dynamic temperature range. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Dynamic temperature range.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--dynatemp-range"
@@ -3475,9 +3593,10 @@
       "canonical": "--dynatemp-exp",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "1.00"
       },
-      "description": "Dynamic temperature exponent. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Dynamic temperature exponent.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--dynatemp-exp"
@@ -3494,9 +3613,10 @@
       "canonical": "--mirostat",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0, 0 = disabled, 1 = Mirostat, 2 = Mirostat 2.0"
       },
-      "description": "Uses Mirostat sampling. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Uses Mirostat sampling.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--mirostat"
@@ -3513,9 +3633,10 @@
       "canonical": "--mirostat-lr",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.10"
       },
-      "description": "Mirostat learning rate, parameter eta. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Mirostat learning rate, parameter eta.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--mirostat-lr"
@@ -3532,9 +3653,10 @@
       "canonical": "--mirostat-ent",
       "aliases": [],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "5.00"
       },
-      "description": "Mirostat target entropy, parameter tau. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Mirostat target entropy, parameter tau.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--mirostat-ent"
@@ -3543,7 +3665,7 @@
     {
       "id": "logitBias",
       "label": "Logit bias",
-      "category": "logging",
+      "category": "sampling",
       "modes": [
         "cli",
         "server"
@@ -3553,11 +3675,12 @@
         "-l"
       ],
       "value": {
-        "type": "string"
+        "type": "textarea",
+        "placeholder": "15043+1 (one bias per line)"
       },
-      "description": "Modifies the likelihood of token appearing in the completion,. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Modifies the likelihood of token appearing in the completion.",
       "serialization": {
-        "emit": "pair",
+        "emit": "repeat-pair",
         "preferredAlias": "-l"
       }
     },
@@ -3574,7 +3697,7 @@
       "value": {
         "type": "textarea"
       },
-      "description": "BNF-like grammar to constrain generations (see samples in grammars/ dir). Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "BNF-like grammar to constrain generations (see samples in grammars/ dir).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--grammar"
@@ -3593,7 +3716,7 @@
       "value": {
         "type": "string"
       },
-      "description": "File to read grammar from. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "File to read grammar from.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--grammar-file"
@@ -3614,7 +3737,7 @@
       "value": {
         "type": "textarea"
       },
-      "description": "JSON schema to constrain generations (https://json-schemaorg/), eg `{}` for any JSON object. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "JSON schema to constrain generations (https://json-schema.org/), e.g. `{\"type\": \"object\"}` for any JSON object.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-j"
@@ -3635,7 +3758,7 @@
       "value": {
         "type": "string"
       },
-      "description": "File containing a JSON schema to constrain generations (https://json-schemaorg/), eg `{}` for any JSON object. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "File containing a JSON schema to constrain generations (https://json-schema.org/), e.g. `{\"type\": \"object\"}` for any JSON object.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-jf"
@@ -3654,9 +3777,10 @@
         "-bs"
       ],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Enables backend sampling (experimental). Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Enables backend sampling (experimental).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-bs"
@@ -3673,9 +3797,10 @@
       "canonical": "--server-base",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "Connect to this server instead of starting a new one, example: 'http://localhost:9931'. Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Connect to this server instead of starting a new one, example: 'http://localhost:9931'.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--server-base"
@@ -3691,9 +3816,10 @@
       "canonical": "--verbose-prompt",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "false"
       },
-      "description": "Prints a verbose prompt before generation. Leave it unset for normal output, or set it when diagnosing or recording a run.",
+      "description": "Prints a verbose prompt before generation.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--verbose-prompt"
@@ -3725,9 +3851,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "true"
       },
-      "description": "Controls whether to print prompt at generation. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Controls whether to print prompt at generation.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -3766,9 +3893,10 @@
             "value": "auto",
             "label": "Auto"
           }
-        ]
+        ],
+        "upstreamDefault": "auto"
       },
-      "description": "Colorize output to distinguish prompt and user input from generations ('on', 'off', or 'auto', default: 'auto'). Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Colorize output to distinguish prompt and user input from generations ('on', 'off', or 'auto', default: 'auto').",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-co"
@@ -3788,9 +3916,10 @@
         "--swa-checkpoints"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "32"
       },
-      "description": "Max number of context checkpoints to create per slot(more info). Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Max number of context checkpoints to create per slot(more info).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ctxcp"
@@ -3809,9 +3938,10 @@
         "-cram"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "8192, 0 for decision models, -1 - no limit, 0 - disable"
       },
-      "description": "Sets the maximum cache size in MiB(more info). Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Sets the maximum cache size in MiB(more info).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-cram"
@@ -3844,9 +3974,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "disabled"
       },
-      "description": "Controls whether to use context shift on infinite text generation. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Controls whether to use context shift on infinite text generation.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -3869,12 +4000,11 @@
       "value": {
         "type": "textarea"
       },
-      "description": "System prompt to use with model (if applicable, depending on chat template). Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "System prompt to use with model (if applicable, depending on chat template).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-sys"
-      },
-      "featured": true
+      }
     },
     {
       "id": "showTimings",
@@ -3902,9 +4032,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "true"
       },
-      "description": "Controls whether to show timing information after each response. Leave it unset unless the workload specifically requires this advanced behavior.",
+      "description": "Controls whether to show timing information after each response.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -3925,9 +4056,10 @@
         "-sysf"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "A file containing the system prompt. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "A file containing the system prompt.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-sysf"
@@ -3946,11 +4078,12 @@
         "-r"
       ],
       "value": {
-        "type": "textarea"
+        "type": "textarea",
+        "placeholder": "One stop string per line"
       },
-      "description": "Halt generation at PROMPT, return control in interactive mode. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Halt generation at PROMPT, return control in interactive mode.",
       "serialization": {
-        "emit": "pair",
+        "emit": "repeat-pair",
         "preferredAlias": "-r"
       }
     },
@@ -3967,9 +4100,10 @@
         "-sp"
       ],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "false"
       },
-      "description": "Special tokens output enabled. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Special tokens output enabled.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-sp"
@@ -3987,9 +4121,10 @@
         "-st"
       ],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "false"
       },
-      "description": "Run conversation for a single turn only, then exit when done. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Run conversation for a single turn only, then exit when done.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-st"
@@ -4009,7 +4144,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Allows you to write or paste multiple lines without ending each in '\\'. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Allows you to write or paste multiple lines without ending each in '\\'.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-mli"
@@ -4042,9 +4177,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to perform warmup with an empty run. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Controls whether to perform warmup with an empty run.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -4068,7 +4204,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets the path to a multimodal projector file see tools/mtmd/READMEmd. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Sets the path to a multimodal projector file. see tools/mtmd/README.md.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-mm"
@@ -4089,7 +4225,7 @@
       "value": {
         "type": "string"
       },
-      "description": "URL to a multimodal projector file see tools/mtmd/READMEmd. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "URL to a multimodal projector file. see tools/mtmd/README.md.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-mmu"
@@ -4123,9 +4259,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to use multimodal projector file (if available), useful when using -hf. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Controls whether to use multimodal projector file (if available), useful when using -hf.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -4161,9 +4298,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to enable GPU offloading for multimodal projector. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Controls whether to enable GPU offloading for multimodal projector.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -4185,9 +4323,10 @@
         "-mmdev"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "follows --device"
       },
-      "description": "Device to use for multimodal projector (none = don't offload, default: follows --device). Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Device to use for multimodal projector (none = don't offload, default: follows --device).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-mmdev"
@@ -4206,9 +4345,10 @@
         "--video"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "placeholder": "image.png, audio.wav, or video.mp4"
       },
-      "description": "Supplies image, audio, or video files to a compatible multimodal model. Use comma-separated paths when the model and selected mode accept multiple media inputs.",
+      "description": "Supplies image, audio, or video files to a compatible multimodal model (comma-separated for multiple files).",
       "serialization": {
         "emit": "pair"
       }
@@ -4224,9 +4364,10 @@
       "canonical": "--image-min-tokens",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "read from model"
       },
-      "description": "Minimum number of tokens each image can take, only used by vision models with dynamic resolution. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Minimum number of tokens each image can take, only used by vision models with dynamic resolution.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--image-min-tokens"
@@ -4243,9 +4384,10 @@
       "canonical": "--image-max-tokens",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "read from model"
       },
-      "description": "Maximum number of tokens each image can take, only used by vision models with dynamic resolution. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Maximum number of tokens each image can take, only used by vision models with dynamic resolution.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--image-max-tokens"
@@ -4262,9 +4404,10 @@
       "canonical": "--video-fps",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "4.0"
       },
-      "description": "Target video frame rate. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Target video frame rate.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--video-fps"
@@ -4281,9 +4424,10 @@
       "canonical": "--video-timestamp-interval",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "5000"
       },
-      "description": "Interval in milliseconds between text timestamps. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Interval in milliseconds between text timestamps.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--video-timestamp-interval"
@@ -4300,9 +4444,10 @@
       "canonical": "--video-ffmpeg-dir",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "search in PATH"
       },
-      "description": "Sets the path to the directory containing ffmpeg and ffprobe. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Sets the path to the directory containing ffmpeg and ffprobe.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--video-ffmpeg-dir"
@@ -4323,7 +4468,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Writes the generated output to a file. Leave it unset to print to the terminal.",
+      "description": "Controls output file for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-o"
@@ -4342,7 +4487,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets additional params for the json template parser, must be a valid json object string, eg '{\"key1\":\"value1\",\"key2\":\"value2\"}'. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Sets additional params for the json template parser, must be a valid json object string, e.g. '{\"key1\":\"value1\",\"key2\":\"value2\"}'.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--chat-template-kwargs"
@@ -4375,9 +4520,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to use jinja template engine for chat. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Controls whether to use jinja template engine for chat.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -4398,7 +4544,8 @@
       "aliases": [],
       "value": {
         "type": "choice",
-        "optionsRef": "reasoningFormat"
+        "optionsRef": "reasoningFormat",
+        "upstreamDefault": "auto"
       },
       "description": "Controls whether thought tags are returned automatically, left unparsed, or extracted in a DeepSeek-compatible format. Use it when the prompt, chat template, or API response needs an explicit reasoning representation.",
       "serialization": {
@@ -4437,14 +4584,14 @@
             "value": "auto",
             "label": "Auto"
           }
-        ]
+        ],
+        "upstreamDefault": "auto' (detect from template"
       },
-      "description": "Uses reasoning/thinking in the chat ('on', 'off', or 'auto', default: 'auto' (detect from template)). Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Uses reasoning/thinking in the chat ('on', 'off', or 'auto', default: 'auto' (detect from template)).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-rea"
-      },
-      "featured": true
+      }
     },
     {
       "id": "reasoningEffort",
@@ -4491,9 +4638,10 @@
             "value": "max",
             "label": "Max"
           }
-        ]
+        ],
+        "upstreamDefault": "default"
       },
-      "description": "Sets the reasoning effort level passed to the chat template. Default keeps the template default; the accepted levels depend on the model template.",
+      "description": "Reasoning effort level given to the chat template: 'default' to keep the template default.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--reasoning-effort"
@@ -4510,9 +4658,10 @@
       "canonical": "--reasoning-budget",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "-1"
       },
-      "description": "Token budget for thinking: -1 for unrestricted, 0 for immediate end, N>0 for token budget. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Token budget for thinking: -1 for unrestricted, 0 for immediate end, N>0 for token budget.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--reasoning-budget"
@@ -4529,9 +4678,10 @@
       "canonical": "--reasoning-budget-message",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "Message injected before the end-of-thinking tag when reasoning budget is exhausted. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Message injected before the end-of-thinking tag when reasoning budget is exhausted.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--reasoning-budget-message"
@@ -4564,9 +4714,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Preserve reasoning trace in the full history, not just the last assistant message. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Preserve reasoning trace in the full history, not just the last assistant message.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -4586,14 +4737,14 @@
       "canonical": "--chat-template",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "template taken from model's metadata"
       },
-      "description": "Sets custom jinja chat template. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Sets custom jinja chat template.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--chat-template"
-      },
-      "featured": true
+      }
     },
     {
       "id": "chatTemplateFile",
@@ -4606,9 +4757,10 @@
       "canonical": "--chat-template-file",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "template taken from model's metadata"
       },
-      "description": "Sets custom jinja chat template file. Set it when the generation strategy needs to differ from the model or llama.cpp default.",
+      "description": "Sets custom jinja chat template file.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--chat-template-file"
@@ -4641,9 +4793,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "disabled"
       },
-      "description": "Force a pure content parser, even if a Jinja template is specified; model will output everything in the content section, including any reasoning and/or tool calls. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Force a pure content parser, even if a Jinja template is specified; model will output everything in the content section, including any reasoning and/or tool calls.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -4664,7 +4817,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Uses basic IO for better compatibility in subprocesses and limited consoles. Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.",
+      "description": "Uses basic IO for better compatibility in subprocesses and limited consoles.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--simple-io"
@@ -4681,7 +4834,8 @@
       "canonical": "--log-prompts-dir",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "disabled"
       },
       "description": "Writes prompts to files in the selected directory for debugging. Prompt logs may contain sensitive input, so use this only in a controlled environment.",
       "serialization": {
@@ -4705,7 +4859,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Same as --hf-repo, but for the draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Same as --hf-repo, but for the draft model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-hfd"
@@ -4725,9 +4879,10 @@
         "--threads-draft"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "same as --threads"
       },
-      "description": "Sets the number of threads to use during generation. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Sets the number of threads to use during generation.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-td"
@@ -4747,9 +4902,10 @@
         "--threads-batch-draft"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "same as --threads-draft"
       },
-      "description": "Sets the number of threads to use during batch and prompt processing. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Sets the number of threads to use during batch and prompt processing.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-tbd"
@@ -4769,9 +4925,10 @@
         "--cpu-mask-draft"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "same as --cpu-mask"
       },
-      "description": "Draft model CPU affinity mask Complements cpu-range-draft. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Draft model CPU affinity mask. Complements cpu-range-draft.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-Cd"
@@ -4793,7 +4950,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Ranges of CPUs for affinity Complements --cpu-mask-draft. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ranges of CPUs for affinity. Complements --cpu-mask-draft.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-Crd"
@@ -4813,9 +4970,10 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "binary"
+        "optionsRef": "binary",
+        "upstreamDefault": "same as --cpu-strict"
       },
-      "description": "Uses strict CPU placement for draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Uses strict CPU placement for draft model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-cpu-strict"
@@ -4834,9 +4992,10 @@
         "--prio-draft"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0"
       },
-      "description": "Sets draft process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Sets draft process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-prio"
@@ -4856,9 +5015,10 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "binary"
+        "optionsRef": "binary",
+        "upstreamDefault": "same as --poll"
       },
-      "description": "Uses polling to wait for draft model work. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Uses polling to wait for draft model work.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-poll"
@@ -4878,9 +5038,10 @@
         "--cpu-mask-batch-draft"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "same as --cpu-mask"
       },
-      "description": "Draft model CPU affinity mask Complements cpu-range-draft. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Draft model CPU affinity mask. Complements cpu-range-draft.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-Cbd"
@@ -4900,9 +5061,10 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "binary"
+        "optionsRef": "binary",
+        "upstreamDefault": "--cpu-strict-draft"
       },
-      "description": "Uses strict CPU placement for draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Uses strict CPU placement for draft model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-cpu-strict-batch"
@@ -4921,9 +5083,10 @@
         "--prio-batch-draft"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0"
       },
-      "description": "Sets draft process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Sets draft process/thread priority : 0-normal, 1-medium, 2-high, 3-realtime.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-prio-batch"
@@ -4943,9 +5106,10 @@
       ],
       "value": {
         "type": "choice",
-        "optionsRef": "binary"
+        "optionsRef": "binary",
+        "upstreamDefault": "--poll-draft"
       },
-      "description": "Uses polling to wait for draft model work. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Uses polling to wait for draft model work.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-poll-batch"
@@ -4965,11 +5129,12 @@
         "--override-tensor-draft"
       ],
       "value": {
-        "type": "string"
+        "type": "textarea",
+        "placeholder": "blk\\.0\\.ffn_.*=CPU (one per line or comma-separated)"
       },
-      "description": "Override tensor buffer type for draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Override tensor buffer type for draft model.",
       "serialization": {
-        "emit": "pair",
+        "emit": "repeat-pair",
         "preferredAlias": "-otd"
       }
     },
@@ -4989,7 +5154,7 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Keep all Mixture of Experts (MoE) weights in the CPU for the draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Keep all Mixture of Experts (MoE) weights in the CPU for the draft model.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "-cmoed"
@@ -5012,7 +5177,7 @@
       "value": {
         "type": "integer"
       },
-      "description": "Keep the Mixture of Experts (MoE) weights of the first N layers in the CPU for the draft model. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Keep the Mixture of Experts (MoE) weights of the first N layers in the CPU for the draft model.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ncmoed"
@@ -5029,9 +5194,10 @@
       "canonical": "--spec-draft-n-max",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "3"
       },
-      "description": "Sets the number of tokens to draft for speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Sets the number of tokens to draft for speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-n-max"
@@ -5048,9 +5214,10 @@
       "canonical": "--spec-draft-n-min",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0"
       },
-      "description": "Minimum number of draft tokens to use for speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Minimum number of draft tokens to use for speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-n-min"
@@ -5067,9 +5234,10 @@
       "canonical": "--spec-draft-n-ubatch",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0 - same as --n-ubatch"
       },
-      "description": "Physical maximum batch size of the draft context, use a smaller value to spare VRAM. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Physical maximum batch size of the draft context, use a smaller value to spare VRAM.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-n-ubatch"
@@ -5088,7 +5256,7 @@
       "value": {
         "type": "number"
       },
-      "description": "Target mean synthetic acceptance length, including the target token (benchmarking only). Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Target mean synthetic acceptance length, including the target token (benchmarking only).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-synth-len"
@@ -5107,7 +5275,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Comma-separated unconditional per-position synthetic acceptance probabilities (benchmarking only). Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Comma-separated unconditional per-position synthetic acceptance probabilities (benchmarking only).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-synth-rates"
@@ -5126,9 +5294,10 @@
         "--draft-p-split"
       ],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.10"
       },
-      "description": "Speculative decoding split probability. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Speculative decoding split probability.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-p-split"
@@ -5147,9 +5316,10 @@
         "--draft-p-min"
       ],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.00"
       },
-      "description": "Minimum speculative decoding probability (greedy). Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Minimum speculative decoding probability (greedy).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-p-min"
@@ -5182,9 +5352,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Offload draft sampling to the backend. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Offload draft sampling to the backend.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -5218,9 +5389,10 @@
             "value": "probabilistic",
             "label": "probabilistic"
           }
-        ]
+        ],
+        "upstreamDefault": "greedy"
       },
-      "description": "How the draft is sampled: greedy takes its argmax, probabilistic samples it and has the target verify by rejection sampling. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "How the draft is sampled: greedy takes its argmax, probabilistic samples it and has the target verify by rejection sampling.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-draft-sampling"
@@ -5240,9 +5412,10 @@
         "--device-draft"
       ],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "follows --device"
       },
-      "description": "Comma-separated list of devices to use for offloading the draft model (none = don't offload). Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Comma-separated list of devices to use for offloading the draft model (none = don't offload, default: follows --device).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-devd"
@@ -5263,12 +5436,18 @@
         "--n-gpu-layers-draft"
       ],
       "value": {
-        "type": "integer"
+        "type": "string",
+        "placeholder": "auto, all, or layer count",
+        "upstreamDefault": "auto"
       },
-      "description": "Max number of draft model layers to store in VRAM, either an exact number, 'auto', or 'all'. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Max. number of draft model layers to store in VRAM, either an exact number, 'auto', or 'all'.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-ngld"
+      },
+      "validation": {
+        "pattern": "^(?:auto|all|-?\\d+)$",
+        "message": "Draft GPU layers must be an integer, auto, or all."
       }
     },
     {
@@ -5287,12 +5466,11 @@
       "value": {
         "type": "string"
       },
-      "description": "Draft model for speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Draft model for speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-md"
-      },
-      "featured": true
+      }
     },
     {
       "id": "specType",
@@ -5305,14 +5483,14 @@
       "canonical": "--spec-type",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "Comma-separated list of types of speculative decoding to use. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Comma-separated list of types of speculative decoding to use.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-type"
-      },
-      "featured": true
+      }
     },
     {
       "id": "specNgramModNMin",
@@ -5325,9 +5503,10 @@
       "canonical": "--spec-ngram-mod-n-min",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "48"
       },
-      "description": "Minimum number of ngram tokens to use for ngram-based speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Minimum number of ngram tokens to use for ngram-based speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-mod-n-min"
@@ -5344,9 +5523,10 @@
       "canonical": "--spec-ngram-mod-n-max",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "64"
       },
-      "description": "Maximum number of ngram tokens to use for ngram-based speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Maximum number of ngram tokens to use for ngram-based speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-mod-n-max"
@@ -5363,9 +5543,10 @@
       "canonical": "--spec-ngram-mod-n-match",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "24"
       },
-      "description": "Ngram-mod lookup length. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ngram-mod lookup length.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-mod-n-match"
@@ -5382,9 +5563,10 @@
       "canonical": "--spec-ngram-simple-size-n",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "12"
       },
-      "description": "Ngram size N for ngram-simple speculative decoding, length of lookup n-gram. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ngram size N for ngram-simple speculative decoding, length of lookup n-gram.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-simple-size-n"
@@ -5401,9 +5583,10 @@
       "canonical": "--spec-ngram-simple-size-m",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "48"
       },
-      "description": "Ngram size M for ngram-simple speculative decoding, length of draft m-gram. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ngram size M for ngram-simple speculative decoding, length of draft m-gram.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-simple-size-m"
@@ -5420,9 +5603,10 @@
       "canonical": "--spec-ngram-simple-min-hits",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "1"
       },
-      "description": "Minimum hits for ngram-simple speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Minimum hits for ngram-simple speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-simple-min-hits"
@@ -5439,9 +5623,10 @@
       "canonical": "--spec-ngram-map-k-size-n",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "12"
       },
-      "description": "Ngram size N for ngram-map-k speculative decoding, length of lookup n-gram. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ngram size N for ngram-map-k speculative decoding, length of lookup n-gram.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-map-k-size-n"
@@ -5458,9 +5643,10 @@
       "canonical": "--spec-ngram-map-k-size-m",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "48"
       },
-      "description": "Ngram size M for ngram-map-k speculative decoding, length of draft m-gram. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ngram size M for ngram-map-k speculative decoding, length of draft m-gram.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-map-k-size-m"
@@ -5477,9 +5663,10 @@
       "canonical": "--spec-ngram-map-k-min-hits",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "1"
       },
-      "description": "Minimum hits for ngram-map-k speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Minimum hits for ngram-map-k speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-map-k-min-hits"
@@ -5496,9 +5683,10 @@
       "canonical": "--spec-ngram-map-k4v-size-n",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "12"
       },
-      "description": "Ngram size N for ngram-map-k4v speculative decoding, length of lookup n-gram. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ngram size N for ngram-map-k4v speculative decoding, length of lookup n-gram.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-map-k4v-size-n"
@@ -5515,9 +5703,10 @@
       "canonical": "--spec-ngram-map-k4v-size-m",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "48"
       },
-      "description": "Ngram size M for ngram-map-k4v speculative decoding, length of draft m-gram. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Ngram size M for ngram-map-k4v speculative decoding, length of draft m-gram.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-map-k4v-size-m"
@@ -5534,9 +5723,10 @@
       "canonical": "--spec-ngram-map-k4v-min-hits",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "1"
       },
-      "description": "Minimum hits for ngram-map-k4v speculative decoding. Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.",
+      "description": "Minimum hits for ngram-map-k4v speculative decoding.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--spec-ngram-map-k4v-min-hits"
@@ -5555,11 +5745,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses gpt-oss-20b (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses gpt-oss-20b (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--gpt-oss-20b-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "gptOss120bDefault",
@@ -5574,11 +5765,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses gpt-oss-120b (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses gpt-oss-120b (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--gpt-oss-120b-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "visionGemma4bDefault",
@@ -5593,11 +5785,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses Gemma 3 4B QAT (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses Gemma 3 4B QAT (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--vision-gemma-4b-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "visionGemma12bDefault",
@@ -5612,11 +5805,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses Gemma 3 12B QAT (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses Gemma 3 12B QAT (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--vision-gemma-12b-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "specDefault",
@@ -5631,7 +5825,7 @@
       "value": {
         "type": "action"
       },
-      "description": "Enables default speculative decoding config. This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Enables default speculative decoding config.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--spec-default"
@@ -5651,7 +5845,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets the path to static lookup cache to use for lookup decoding (not updated by generation). Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Sets the path to static lookup cache to use for lookup decoding (not updated by generation).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-lcs"
@@ -5671,7 +5865,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets the path to dynamic lookup cache to use for lookup decoding (updated by generation). Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Sets the path to dynamic lookup cache to use for lookup decoding (updated by generation).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-lcd"
@@ -5687,9 +5881,10 @@
       "canonical": "--kv-unified-per-slot",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "unset, behavior unchanged"
       },
-      "description": "Context limit per parallel slot. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Context limit per parallel slot.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--kv-unified-per-slot"
@@ -5707,9 +5902,10 @@
         "-cms"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "8192, 0 = no minimum"
       },
-      "description": "Minimum spacing between context checkpoints in tokens. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Minimum spacing between context checkpoints in tokens.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-cms"
@@ -5743,9 +5939,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled if number of slots is auto"
       },
-      "description": "Uses single unified KV buffer shared across all sequences. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Uses single unified KV buffer shared across all sequences.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -5780,9 +5977,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled, requires cache-ram"
       },
-      "description": "Save idle slots to the prompt cache on new task, and clear them when using unified KV. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Save idle slots to the prompt cache on new task, and clear them when using unified KV.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -5801,9 +5999,10 @@
       "canonical": "--spm-infill",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Uses Suffix/Prefix/Middle pattern for infill (instead of Prefix/Suffix/Middle) as some models prefer this. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Uses Suffix/Prefix/Middle pattern for infill (instead of Prefix/Suffix/Middle) as some models prefer this.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--spm-infill"
@@ -5847,7 +6046,7 @@
           }
         ]
       },
-      "description": "Pooling type for embeddings, use model default if unspecified. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Pooling type for embeddings, use model default if unspecified.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--pooling"
@@ -5881,9 +6080,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to enable continuous batching (aka dynamic batching). Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Controls whether to enable continuous batching (a.k.a dynamic batching).",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -5902,9 +6102,10 @@
       "canonical": "--mtmd-batch-max-tokens",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "1024"
       },
-      "description": "Maximum number of image tokens per batch when encoding images. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Maximum number of image tokens per batch when encoding images.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--mtmd-batch-max-tokens"
@@ -5924,7 +6125,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets model name aliases, comma-separated (to be used by API). Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets model name aliases, comma-separated (to be used by API).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-a"
@@ -5942,7 +6143,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets model tags, comma-separated (informational, not used for routing). Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets model tags, comma-separated (informational, not used for routing).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--tags"
@@ -5958,9 +6159,10 @@
       "canonical": "--embd-normalize",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "2"
       },
-      "description": "Normalisation for embeddings (-1=none, 0=max absolute int16, 1=taxicab, 2=euclidean, >2=p-norm). Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Normalisation for embeddings (-1=none, 0=max absolute int16, 1=taxicab, 2=euclidean, >2=p-norm).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--embd-normalize"
@@ -5976,14 +6178,14 @@
       "canonical": "--host",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "127.0.0.1"
       },
-      "description": "Ip address to listen, or bind to an UNIX socket if the address ends with sock. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "IP addresses to listen on, comma-separated, or UNIX socket paths ending in .sock; with multiple TCP addresses, :: binds IPv6 only; overlapping addresses result in undefined behavior.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--host"
-      },
-      "featured": true
+      }
     },
     {
       "id": "port",
@@ -5995,14 +6197,14 @@
       "canonical": "--port",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "9931"
       },
-      "description": "Controls port for llama.cpp. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Controls port for llama.cpp.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--port"
       },
-      "featured": true,
       "validation": {
         "integer": true,
         "min": 1,
@@ -6019,9 +6221,10 @@
       "canonical": "--reuse-port",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Allow multiple sockets to bind to the same port. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Allow multiple sockets to bind to the same port.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--reuse-port"
@@ -6039,7 +6242,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets the path to serve static files from. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets the path to serve static files from.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--path"
@@ -6055,9 +6258,10 @@
       "canonical": "--cors-origins",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "*"
       },
-      "description": "Comma-separated list of allowed origins for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Comma-separated list of allowed origins for CORS.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--cors-origins"
@@ -6073,9 +6277,10 @@
       "canonical": "--cors-methods",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "GET, POST, DELETE, OPTIONS"
       },
-      "description": "Comma-separated list of allowed methods for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Comma-separated list of allowed methods for CORS.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--cors-methods"
@@ -6091,9 +6296,10 @@
       "canonical": "--cors-headers",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "*"
       },
-      "description": "Comma-separated list of allowed headers for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Comma-separated list of allowed headers for CORS.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--cors-headers"
@@ -6125,9 +6331,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to allow credentials for CORS. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Controls whether to allow credentials for CORS.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -6148,7 +6355,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Prefix path the server serves from, without the trailing slash. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Prefix path the server serves from, without the trailing slash.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--api-prefix"
@@ -6168,7 +6375,7 @@
       "value": {
         "type": "textarea"
       },
-      "description": "JSON that provides default UI settings (overrides UI defaults). Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "JSON that provides default UI settings (overrides UI defaults).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--ui-config"
@@ -6188,7 +6395,7 @@
       "value": {
         "type": "string"
       },
-      "description": "JSON file that provides default UI settings (overrides UI defaults). Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "JSON file that provides default UI settings (overrides UI defaults).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--ui-config-file"
@@ -6222,7 +6429,8 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "disabled"
       },
       "description": "Controls the experimental MCP CORS proxy exposed through the server Web UI. Do not enable it when untrusted users can reach the server because it expands browser-accessible capabilities.",
       "serialization": {
@@ -6244,9 +6452,10 @@
       "canonical": "--ui-mcp-proxy-allow-private-urls",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled, only public addresses"
       },
-      "description": "Allow the MCP CORS proxy to reach local or private addresses (eg MCP servers on localhost or LAN) - anyone who can reach the proxy can then reach your local network. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Allow the MCP CORS proxy to reach local or private addresses (e.g. MCP servers on localhost or LAN) - anyone who can reach the proxy can then reach your local network.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--ui-mcp-proxy-allow-private-urls"
@@ -6262,9 +6471,10 @@
       "canonical": "--tools",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "no tools"
       },
-      "description": "Experimental: whether to enable built-in tools for AI agents - do not enable in untrusted environments. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Experimental: whether to enable built-in tools for AI agents - do not enable in untrusted environments.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--tools"
@@ -6281,9 +6491,10 @@
       "canonical": "--tools-runtime",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none, use host environment"
       },
-      "description": "Experimental: run tools in a separate runtime environment. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Experimental: run tools in a separate runtime environment.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--tools-runtime"
@@ -6300,9 +6511,10 @@
       "canonical": "--allow-unauthenticated-tools",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Allow server tools, MCP servers or MCP proxy on a non-loopback address without an API key - only for trusted networks. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Allow server tools, MCP servers or MCP proxy on a non-loopback address without an API key - only for trusted networks.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--allow-unauthenticated-tools"
@@ -6318,9 +6530,10 @@
       "canonical": "--mcp-servers-config",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "Experimental: path to JSON file with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Experimental: path to JSON file with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--mcp-servers-config"
@@ -6337,9 +6550,10 @@
       "canonical": "--mcp-servers-json",
       "aliases": [],
       "value": {
-        "type": "textarea"
+        "type": "textarea",
+        "upstreamDefault": "none"
       },
-      "description": "Experimental: inline JSON with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Experimental: inline JSON with MCP server definitions (Cursor-compatible format) - do not enable in untrusted environments.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--mcp-servers-json"
@@ -6374,7 +6588,8 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "disabled"
       },
       "description": "Enables the experimental server agent bundle, including the CORS proxy and built-in tools. Use it only in trusted environments because enabled tools can access local resources.",
       "serialization": {
@@ -6395,9 +6610,10 @@
       "canonical": "--ui-agent",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Enables agent mode in Llama Chat with nothing enabled on the server: the tools that run in the browser and MCP servers the browser reaches itself, no server tools and no MCP proxy. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Enables agent mode in Llama Chat with nothing enabled on the server: the tools that run in the browser and MCP servers the browser reaches itself, no server tools and no MCP proxy.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--ui-agent"
@@ -6431,9 +6647,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to enable the Web UI. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Controls whether to enable Llama Chat, the built-in chat app.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -6452,9 +6669,10 @@
       "canonical": "--connect",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "(experimental) open a peer-to-peer tunnel for server using llama-connect. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "(experimental) open a peer-to-peer tunnel for server using llama-connect.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--connect"
@@ -6471,9 +6689,10 @@
       "canonical": "--connect-code",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "generate a new one for each run"
       },
-      "description": "Manually specify a 40-character code for --connect. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Manually specify a 40-character code for --connect.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--connect-code"
@@ -6491,9 +6710,10 @@
         "--embeddings"
       ],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Restrict to only support embedding use case; use only with dedicated embedding models. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Restrict to only support embedding use case; use only with dedicated embedding models.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--embedding"
@@ -6511,9 +6731,10 @@
         "--reranking"
       ],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Enables reranking endpoint on server. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Enables reranking endpoint on server.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--rerank"
@@ -6529,9 +6750,10 @@
       "canonical": "--api-key",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "API key to use for authentication, multiple keys can be provided as a comma-separated list. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "API key to use for authentication, multiple keys can be provided as a comma-separated list.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--api-key"
@@ -6548,9 +6770,10 @@
       "canonical": "--api-key-file",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "none"
       },
-      "description": "Sets the path to file containing API keys, one per line; lines starting with a hash are treated as comments. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets the path to file containing API keys, one per line; lines starting with a hash are treated as comments.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--api-key-file"
@@ -6568,7 +6791,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets the path to file a PEM-encoded SSL private key. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets the path to file a PEM-encoded SSL private key.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--ssl-key-file"
@@ -6586,7 +6809,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Sets the path to file a PEM-encoded SSL certificate. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets the path to file a PEM-encoded SSL certificate.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--ssl-cert-file"
@@ -6604,9 +6827,10 @@
         "-to"
       ],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "3600"
       },
-      "description": "Server read/write timeout in seconds. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Server read/write timeout in seconds.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "-to"
@@ -6622,7 +6846,8 @@
       "canonical": "--sse-ping-interval",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "30"
       },
       "description": "Sets the interval in seconds between server-sent event ping messages. Use it to keep streaming connections alive through proxies that close quiet connections.",
       "serialization": {
@@ -6639,9 +6864,10 @@
       "canonical": "--threads-http",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "-1"
       },
-      "description": "Sets the number of threads used to process HTTP requests. Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.",
+      "description": "Sets the number of threads used to process HTTP requests.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--threads-http"
@@ -6673,9 +6899,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Controls whether to enable prompt caching. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Controls whether to enable prompt caching.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -6694,9 +6921,10 @@
       "canonical": "--cache-reuse",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0"
       },
-      "description": "Min chunk size to attempt reusing from the cache via KV shifting, requires prompt caching to be enabled. Use it when tuning model loading, cache use, or memory pressure for the target system.",
+      "description": "Min chunk size to attempt reusing from the cache via KV shifting, requires prompt caching to be enabled.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--cache-reuse"
@@ -6712,9 +6940,10 @@
       "canonical": "--metrics",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Enables prometheus compatible metrics endpoint. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Enables prometheus compatible metrics endpoint.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--metrics"
@@ -6730,9 +6959,10 @@
       "canonical": "--props",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Enables changing global properties via POST /props. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Enables changing global properties via POST /props.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--props"
@@ -6764,9 +6994,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "Expose slots monitoring endpoint. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Expose slots monitoring endpoint.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -6785,9 +7016,10 @@
       "canonical": "--slot-save-path",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "disabled"
       },
-      "description": "Sets the path to save slot kv cache. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets the path to save slot kv cache.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--slot-save-path"
@@ -6803,9 +7035,10 @@
       "canonical": "--media-path",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "disabled"
       },
-      "description": "Directory for loading local media files; files can be accessed via file:// URLs using relative paths. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Directory for loading local media files; files can be accessed via file:// URLs using relative paths.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--media-path"
@@ -6821,9 +7054,10 @@
       "canonical": "--media-allow-private-urls",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled, only public addresses"
       },
-      "description": "Allow http(s) media URLs (eg image_url) that point to local or private addresses. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Allow http(s) media URLs (e.g. image_url) that point to local or private addresses.",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--media-allow-private-urls"
@@ -6839,13 +7073,15 @@
       "canonical": "--models-dir",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "disabled"
       },
-      "description": "Directory containing models for the router server. Use it when selecting or configuring the model source for this command.",
+      "description": "Directory containing models for the router server.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--models-dir"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "modelsPreset",
@@ -6857,13 +7093,15 @@
       "canonical": "--models-preset",
       "aliases": [],
       "value": {
-        "type": "string"
+        "type": "string",
+        "upstreamDefault": "disabled"
       },
-      "description": "Sets the path to INI file containing model presets for the router server. Use it when selecting or configuring the model source for this command.",
+      "description": "Sets the path to INI file containing model presets for the router server.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--models-preset"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "modelsMax",
@@ -6875,9 +7113,10 @@
       "canonical": "--models-max",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "4, 0 = unlimited"
       },
-      "description": "For router server, maximum number of models to load simultaneously. Use it when selecting or configuring the model source for this command.",
+      "description": "For router server, maximum number of models to load simultaneously.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--models-max"
@@ -6893,9 +7132,10 @@
       "canonical": "--models-memory-margin",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "0, 0 = disabled"
       },
-      "description": "For router server, MiB of device memory to keep free per device, unload LRU models until a new one fits. Use it when selecting or configuring the model source for this command.",
+      "description": "For router server, MiB of device memory to keep free per device, unload LRU models until a new one fits.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--models-memory-margin"
@@ -6927,9 +7167,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "enabled"
       },
-      "description": "For router server, whether to automatically load models. Use it when selecting or configuring the model source for this command.",
+      "description": "For router server, whether to automatically load models.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -6964,9 +7205,10 @@
             "value": "off",
             "label": "Off"
           }
-        ]
+        ],
+        "upstreamDefault": "prefill enabled"
       },
-      "description": "Controls whether to prefill the assistant's response if the last message is an assistant message. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Controls whether to prefill the assistant's response if the last message is an assistant message.",
       "serialization": {
         "emit": "mapped",
         "map": {
@@ -6987,7 +7229,8 @@
         "-sps"
       ],
       "value": {
-        "type": "number"
+        "type": "number",
+        "upstreamDefault": "0.10, 0.0 = disabled"
       },
       "description": "Sets the prompt-similarity threshold used when selecting a reusable server slot. Tune it when prompt-cache reuse is either too eager or too conservative for the workload.",
       "serialization": {
@@ -7005,9 +7248,10 @@
       "canonical": "--lora-init-without-apply",
       "aliases": [],
       "value": {
-        "type": "boolean"
+        "type": "boolean",
+        "upstreamDefault": "disabled"
       },
-      "description": "Load LoRA adapters without applying them (apply later via POST /lora-adapters). Use it when applying an adapter or control vector to the loaded model.",
+      "description": "Load LoRA adapters without applying them (apply later via POST /lora-adapters).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--lora-init-without-apply"
@@ -7023,9 +7267,10 @@
       "canonical": "--sleep-idle-seconds",
       "aliases": [],
       "value": {
-        "type": "integer"
+        "type": "integer",
+        "upstreamDefault": "-1; -1 = disabled"
       },
-      "description": "Sets the number of seconds of idleness after which the server will sleep. Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Sets the number of seconds of idleness after which the server will sleep.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--sleep-idle-seconds"
@@ -7043,7 +7288,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Language (ISO 639-1) for audio generation. Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Language (ISO 639-1) for audio generation.",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--tts-lang"
@@ -7061,7 +7306,7 @@
       "value": {
         "type": "string"
       },
-      "description": "Voice for audio generation (model-dependent). Use it only with models and endpoints that support the corresponding media or audio capability.",
+      "description": "Voice for audio generation (model-dependent).",
       "serialization": {
         "emit": "pair",
         "preferredAlias": "--tts-voice"
@@ -7079,11 +7324,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses default EmbeddingGemma model (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses default EmbeddingGemma model (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--embd-gemma-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "fimQwen15bDefault",
@@ -7097,11 +7343,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses default Qwen 25 Coder 15B (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses default Qwen 2.5 Coder 1.5B (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--fim-qwen-1.5b-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "fimQwen3bDefault",
@@ -7115,11 +7362,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses default Qwen 25 Coder 3B (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses default Qwen 2.5 Coder 3B (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--fim-qwen-3b-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "fimQwen7bDefault",
@@ -7133,16 +7381,17 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses default Qwen 25 Coder 7B (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses default Qwen 2.5 Coder 7B (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--fim-qwen-7b-default"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "fimQwen7bSpec",
       "label": "Fim Qwen 7b spec",
-      "category": "server",
+      "category": "presets",
       "modes": [
         "server"
       ],
@@ -7151,16 +7400,17 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Uses Qwen 25 Coder 7B + 05B draft for speculative decoding (note: can download weights from the internet). Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Uses Qwen 2.5 Coder 7B + 0.5B draft for speculative decoding (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--fim-qwen-7b-spec"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "fimQwen14bSpec",
       "label": "Fim Qwen 14b spec",
-      "category": "server",
+      "category": "presets",
       "modes": [
         "server"
       ],
@@ -7169,11 +7419,12 @@
       "value": {
         "type": "boolean"
       },
-      "description": "Uses Qwen 25 Coder 14B + 05B draft for speculative decoding (note: can download weights from the internet). Use it to configure the long-running HTTP server or one of its exposed capabilities.",
+      "description": "Uses Qwen 2.5 Coder 14B + 0.5B draft for speculative decoding (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--fim-qwen-14b-spec"
-      }
+      },
+      "providesModel": true
     },
     {
       "id": "fimQwen30bDefault",
@@ -7187,11 +7438,12 @@
       "value": {
         "type": "action"
       },
-      "description": "Uses default Qwen 3 Coder 30B A3B Instruct (note: can download weights from the internet). This action or preset is intended for deliberate one-command setup or inspection.",
+      "description": "Uses default Qwen 3 Coder 30B A3B Instruct (note: can download weights from the internet).",
       "serialization": {
         "emit": "boolean",
         "preferredAlias": "--fim-qwen-30b-default"
-      }
+      },
+      "providesModel": true
     }
   ],
   "fields": [
@@ -7223,7 +7475,6 @@
       "id": "dflashModel",
       "label": "DFlash model path",
       "category": "speculative",
-      "featured": true,
       "modes": [
         "cli",
         "server"

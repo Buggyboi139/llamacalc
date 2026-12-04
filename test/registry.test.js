@@ -21,8 +21,8 @@ test('registry has unique IDs and complete searchable metadata', () => {
             ['boolean', 'choice', 'integer', 'number', 'string', 'textarea', 'action'].includes(flag.value.type),
             flag.id
         );
-        const sentences = flag.description.trim().split(/(?<=[.!?])\s+/);
-        assert.ok(sentences.length >= 2 && sentences.length <= 3, `${flag.id}: ${flag.description}`);
+        const sentences = flag.description.trim().split(/(?<=[.!?])\s+/).filter(Boolean);
+        assert.ok(sentences.length >= 1 && sentences.length <= 3, `${flag.id}: ${flag.description}`);
     }
 });
 
@@ -93,7 +93,7 @@ test('registry includes non-flag builder fields without mixing them into the opt
     assert.equal(data.fields.find(field => field.id === 'extraFlags').value.type, 'textarea');
     const dflash = data.fields.find(field => field.id === 'dflashModel');
     assert.equal(dflash.category, 'speculative');
-    assert.equal(dflash.featured, true);
+    assert.equal(dflash.featured, undefined);
     assert.match(dflash.description, /draft-dflash/);
 });
 
@@ -139,16 +139,24 @@ test('DFlash shortcut tracks the current accepted speculative type', () => {
     assert.match(documentation, /\| `draft-dflash` \|/);
 });
 
-test('essentials and model-source precedence are metadata driven', () => {
+test('model-source precedence and key flag types are metadata driven', () => {
     const registry = createRegistry(data);
-    for (const id of ['modelPath', 'ctxSize', 'gpuLayers', 'cacheTypeK', 'cacheTypeV']) {
-        assert.equal(registry.byId.get(id).featured, true, id);
-    }
-
     assert.equal(registry.byId.get('modelPath').sourcePriority, 1);
     assert.equal(registry.byId.get('hfRepo').sourcePriority, 2);
     assert.equal(registry.byId.get('modelUrl').sourcePriority, 3);
     assert.equal(registry.byId.get('dockerRepo').sourcePriority, 4);
+
+    assert.equal(registry.byId.get('gpuLayers').value.type, 'string');
+    assert.equal(registry.byId.get('specDraftGpuLayers').value.type, 'string');
+    assert.equal(registry.byId.get('loraScaled').value.type, 'string');
+    assert.equal(registry.byId.get('controlVectorScaled').value.type, 'string');
+    assert.equal(registry.byId.get('controlVectorLayerRange').serialization.emit, 'split-pair');
+    assert.equal(registry.byId.get('overrideTensor').serialization.emit, 'repeat-pair');
+    assert.equal(registry.byId.get('logitBias').category, 'sampling');
+    assert.equal(registry.byId.get('flashAttn').category, 'memory');
+    assert.equal(registry.byId.get('fit').category, 'hardware');
+    assert.equal(registry.categories.find(c => c.id === 'presets').label, 'Model defaults & actions');
+    assert.equal(registry.flags.some(flag => flag.featured !== undefined), false);
 });
 
 test('choice and numeric metadata is ready for generic rendering and validation', () => {
@@ -168,7 +176,7 @@ test('choice and numeric metadata is ready for generic rendering and validation'
 test('every current finite single-choice parameter is a dropdown', () => {
     const registry = createRegistry(data);
     const optionValues = id => registry.byId.get(id).value.options.map(option => option.value);
-    const cacheTypes = ['', 'f32', 'f16', 'bf16', 'q8_0', 'q4_0', 'q4_1', 'iq4_nl', 'q5_0', 'q5_1'];
+    const cacheTypes = ['', 'f32', 'f16', 'bf16', 'f8_e4m3', 'q8_0', 'q4_0', 'q4_1', 'iq4_nl', 'q5_0', 'q5_1'];
 
     for (const id of ['cacheTypeK', 'cacheTypeV', 'specDraftTypeK', 'specDraftTypeV']) {
         assert.equal(registry.byId.get(id).value.type, 'choice', id);

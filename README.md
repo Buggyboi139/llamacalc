@@ -8,11 +8,15 @@ LlamaCalc is a fully static command workbench for current `llama-cli` and `llama
 - Linux and macOS Bash/Zsh output
 - Windows PowerShell and Windows Command Prompt output
 - One global search across flag names, aliases, labels, categories, and descriptions
-- Focused command presets for plain, multi-GPU, speculative, and server workloads
+- Two-way command import for Bash/Zsh, PowerShell, and Command Prompt invocations
+- **Configured** view and per-field clear controls to audit active options in one screen
+- Focused command presets plus saved browser-local profiles and shareable URL hashes
+- Inline flag descriptions and upstream `llama.cpp` default hints
+- A **PATH bin** toggle to emit bare `llama-server` / `llama-cli` executables alongside custom paths
 - A DFlash shortcut that emits the current `-md` and `--spec-type draft-dflash` arguments
 - Dropdowns for every finite single-choice parameter documented by current llama.cpp help
-- A single JSON registry with current option metadata, focused help text, presets, and compatibility rules
-- Browser-local builder state and benchmark logs
+- A single JSON registry with current option metadata, presets, and compatibility rules
+- Browser-local sparse builder state and benchmark logs (with one-click **Load** back into the builder)
 - No backend, accounts, cookies, tracking, analytics, or runtime service
 - No Docker command output target
 
@@ -30,7 +34,7 @@ Then open `http://127.0.0.1:4173`.
 
 ## Storage and privacy
 
-Everything runs client-side. Builder state is stored under `llamacmd_state_v1`, benchmark entries under `llamacmd_logs_v1`, and fields marked as secrets are never persisted.
+Everything runs client-side. Sparse builder state is stored under `llamacmd_state_v1`, saved local profiles under `llamacmd_profiles_v1`, and benchmark entries under `llamacmd_logs_v1`. Fields marked as secrets are never persisted or included in shareable URL hashes.
 
 The bundled Space Grotesk font prevents third-party font requests. Generated commands and flag aliases use the platform's native monospace stack for scanability. The app makes no application requests after its static files and `flags.json` load.
 
@@ -46,6 +50,7 @@ The bundled Space Grotesk font prevents third-party font requests. Generated com
 - `lib/validation.js` — field and cross-field validation
 - `lib/command-builder.js` — structured command arguments
 - `lib/serializers.js` — POSIX, PowerShell, and Command Prompt output
+- `lib/importer.js` — shell command tokenization and two-way flag import
 - `lib/benchmarks.js` — timing parsing, log persistence, and exports
 - `lib/presets.js` — focused field lists and selective preset transitions
 - `lib/render.js` — JSON-driven, accessible DOM rendering

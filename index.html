@@ -34,6 +34,7 @@
         </div>
 
         <div class="header-actions">
+            <button id="importCommandBtn" class="button button-quiet" type="button">Import command</button>
             <button id="resetBuilderBtn" class="button button-quiet" type="button">Reset builder</button>
             <button id="jumpToBenchmarksBtn" class="button button-quiet" type="button">Benchmarks</button>
         </div>
@@ -48,7 +49,11 @@
 
         <div class="preset-control">
             <label for="presetSelector">Preset</label>
-            <select id="presetSelector" aria-describedby="presetDescription"></select>
+            <div class="preset-row">
+                <select id="presetSelector" aria-describedby="presetDescription"></select>
+                <button id="saveProfileBtn" class="button button-quiet button-compact" type="button" title="Save current settings as a local profile">Save</button>
+                <button id="deleteProfileBtn" class="button button-danger button-compact" type="button" title="Delete active saved profile" hidden>Delete</button>
+            </div>
             <span id="presetDescription" class="visually-hidden">Changes Essentials, clears alternative model sources, and applies recipe-specific values.</span>
         </div>
 
@@ -89,8 +94,8 @@
             </div>
             <div id="flagList" class="flag-list"></div>
             <div id="emptyResults" class="empty-results" hidden>
-                <strong>No matching flags</strong>
-                <p>Try a flag alias, category, or a broader description.</p>
+                <strong id="emptyResultsTitle">No matching flags</strong>
+                <p id="emptyResultsBody">Try a flag alias, category, or a broader description.</p>
                 <button id="clearSearchBtn" class="button button-quiet" type="button">Clear search</button>
             </div>
         </section>
@@ -101,13 +106,22 @@
                     <p class="eyebrow" id="commandPlatformLabel">Linux · Bash/Zsh</p>
                     <h2 id="commandHeading">Generated command</h2>
                 </div>
-                <label class="switch-control">
-                    <input id="multilineCheck" type="checkbox" checked>
-                    <span>Multiline</span>
-                </label>
+                <div class="command-toggles">
+                    <label class="switch-control" title="Emit llama-server or llama-cli directly instead of ./llama.cpp/build/bin/...">
+                        <input id="usePathExecCheck" type="checkbox">
+                        <span>PATH bin</span>
+                    </label>
+                    <label class="switch-control">
+                        <input id="multilineCheck" type="checkbox" checked>
+                        <span>Multiline</span>
+                    </label>
+                </div>
             </div>
             <pre id="commandOutput" tabindex="0" aria-label="Generated llama.cpp command"></pre>
-            <button id="copyCommandBtn" class="button button-primary command-copy" type="button">Copy command</button>
+            <div class="command-actions">
+                <button id="copyCommandBtn" class="button button-primary command-copy" type="button">Copy command</button>
+                <button id="copyShareUrlBtn" class="button button-quiet" type="button">Share link</button>
+            </div>
             <div id="warningList" class="warning-list" aria-label="Command warnings"></div>
             <p class="privacy-note">Built locally. No accounts, tracking, or network service.</p>
         </aside>
@@ -155,7 +169,26 @@
         </div>
     </section>
 
-    <div id="tooltip" class="tooltip" role="tooltip" hidden></div>
+    <dialog id="importDialog" class="modal-dialog" aria-labelledby="importDialogTitle">
+        <form method="dialog" class="modal-surface" id="importForm">
+            <div class="modal-heading">
+                <div>
+                    <p class="eyebrow">Two-way command editor</p>
+                    <h2 id="importDialogTitle">Import llama.cpp command</h2>
+                </div>
+            </div>
+            <p class="modal-copy">Paste a Bash/Zsh, PowerShell, or Command Prompt invocation of <code>llama-server</code> or <code>llama-cli</code>. Registered flags populate the builder and unrecognized arguments move to Extra flags.</p>
+            <div class="field-block">
+                <label for="importCommandInput">Command to import</label>
+                <textarea id="importCommandInput" rows="6" spellcheck="false" placeholder="llama-server -m /models/model.gguf -c 32768 -fa on --port 8080"></textarea>
+            </div>
+            <div class="button-row modal-actions">
+                <button id="importCancelBtn" class="button button-quiet" type="button">Cancel</button>
+                <button id="importApplyBtn" class="button button-primary" type="submit">Import into builder</button>
+            </div>
+        </form>
+    </dialog>
+
     <div id="liveRegion" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
 
     <script src="lib/registry.js" defer></script>
@@ -164,6 +197,7 @@
     <script src="lib/validation.js" defer></script>
     <script src="lib/command-builder.js" defer></script>
     <script src="lib/serializers.js" defer></script>
+    <script src="lib/importer.js" defer></script>
     <script src="lib/benchmarks.js" defer></script>
     <script src="lib/presets.js" defer></script>
     <script src="lib/render.js" defer></script>

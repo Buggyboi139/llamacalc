@@ -43,15 +43,6 @@ for (const row of rows) {
     group.rows.push(row);
 }
 
-const legacyByAlias = new Map();
-const legacySources = ['script.js', 'index.html']
-    .filter(file => fs.existsSync(path.join(root, file)))
-    .map(file => fs.readFileSync(path.join(root, file), 'utf8'))
-    .join('\n');
-for (const match of legacySources.matchAll(/\['([^']+)','([^']+)','(?:[^']+)',\s*'(-{1,2}[^']+)'/g)) {
-    legacyByAlias.set(match[3], { id: match[1], label: match[2] });
-}
-
 const currentByAlias = new Map();
 for (const flag of current.flags) {
     for (const alias of [flag.canonical, ...flag.aliases]) currentByAlias.set(alias, flag);
@@ -64,7 +55,74 @@ const special = new Map([
         canonical: '--image',
         category: 'multimodal',
         value: { type: 'string', placeholder: 'image.png, audio.wav, or video.mp4' },
-        description: 'Supplies image, audio, or video files to a compatible multimodal model. Use comma-separated paths when the model and selected mode accept multiple media inputs.'
+        description: 'Supplies image, audio, or video files to a compatible multimodal model (comma-separated for multiple files).'
+    }],
+    ['--gpu-layers', {
+        value: { type: 'string', placeholder: 'auto, all, or layer count' },
+        validation: {
+            pattern: '^(?:auto|all|-?\\d+)$',
+            message: 'GPU layers must be an integer, auto, or all.'
+        }
+    }],
+    ['--spec-draft-ngl', {
+        value: { type: 'string', placeholder: 'auto, all, or layer count' },
+        validation: {
+            pattern: '^(?:auto|all|-?\\d+)$',
+            message: 'Draft GPU layers must be an integer, auto, or all.'
+        }
+    }],
+    ['--lora-scaled', {
+        value: { type: 'string', placeholder: 'adapter.gguf:0.5,other.gguf:1.0' }
+    }],
+    ['--control-vector-scaled', {
+        value: { type: 'string', placeholder: 'vector.gguf:0.5,other.gguf:1.0' }
+    }],
+    ['--control-vector-layer-range', {
+        value: { type: 'string', placeholder: '1 10' },
+        validation: {
+            pattern: '^-?\\d+\\s+-?\\d+$',
+            message: 'Enter start and end layer integers separated by a space (for example, 1 10).'
+        },
+        serialization: { emit: 'split-pair', preferredAlias: '--control-vector-layer-range' }
+    }],
+    ['--override-tensor', {
+        value: { type: 'textarea', placeholder: 'blk\\.0\\.ffn_.*=CPU (one per line or comma-separated)' },
+        serialization: { emit: 'repeat-pair', preferredAlias: '-ot' }
+    }],
+    ['--spec-draft-override-tensor', {
+        value: { type: 'textarea', placeholder: 'blk\\.0\\.ffn_.*=CPU (one per line or comma-separated)' },
+        serialization: { emit: 'repeat-pair', preferredAlias: '-otd' }
+    }],
+    ['--logit-bias', {
+        category: 'sampling',
+        value: { type: 'textarea', placeholder: '15043+1 (one bias per line)' },
+        serialization: { emit: 'repeat-pair', preferredAlias: '-l' }
+    }],
+    ['--dry-sequence-breaker', {
+        value: { type: 'textarea', placeholder: 'One breaker per line, or none to disable defaults' },
+        serialization: { emit: 'repeat-pair', preferredAlias: '--dry-sequence-breaker' }
+    }],
+    ['--reverse-prompt', {
+        value: { type: 'textarea', placeholder: 'One stop string per line' },
+        serialization: { emit: 'repeat-pair', preferredAlias: '-r' }
+    }],
+    ['--flash-attn', {
+        category: 'memory'
+    }],
+    ['--fit', {
+        category: 'hardware'
+    }],
+    ['--file', {
+        category: 'prompt'
+    }],
+    ['--binary-file', {
+        category: 'prompt'
+    }],
+    ['--fim-qwen-7b-spec', {
+        category: 'presets'
+    }],
+    ['--fim-qwen-14b-spec', {
+        category: 'presets'
     }]
 ]);
 
@@ -74,13 +132,6 @@ const manualIds = new Set([
     'cpuStrict', 'cpuStrictBatch', 'pollBatch', 'cacheTypeK', 'cacheTypeV', 'numa',
     'reasoningFormat', 'specDraftTypeK', 'specDraftTypeV', 'specDraftCpuStrict',
     'specDraftPoll', 'specDraftCpuStrictBatch', 'specDraftPollBatch'
-]);
-
-const featuredIds = new Set([
-    'modelPath', 'hfRepo', 'ctxSize', 'predict', 'batchSize', 'ubatchSize',
-    'threads', 'threadsBatch', 'gpuLayers', 'device', 'flashAttn', 'cacheTypeK',
-    'cacheTypeV', 'kvOffload', 'host', 'port', 'parallel', 'prompt', 'systemPrompt',
-    'chatTemplate', 'reasoning', 'specType', 'specDraftModel'
 ]);
 
 const numericAliases = new Set([
@@ -95,34 +146,34 @@ const numericAliases = new Set([
 ]);
 
 const categoryHints = [
-    ['presets', /(?:^--help$|^--version$|cache-list|completion-bash|default$|default\b)/],
+    ['presets', /(?:^--help$|^--version$|cache-list|completion-bash|default$|default\b|-spec$)/],
     ['speculative', /(?:spec-|draft|ngram)/],
-    ['logging', /(?:^--log|verbose|verbosity|offline)/],
+    ['sampling', /(?:sampler|sampling|seed|eos|temp|top-|min-p|xtc|typical|repeat|penalty|dry-|adaptive|dynatemp|mirostat|logit-bias|grammar|json-schema|backend-sampling)/],
+    ['logging', /(?:^--log(?!it-bias)|verbose|verbosity|offline)/],
     ['adapters', /(?:lora|control-vector)/],
     ['multimodal', /(?:mmproj|image|audio|video|vocoder|tts|mtmd)/],
-    ['sampling', /(?:sampler|sampling|seed|eos|temp|top-|min-p|xtc|typical|repeat|penalty|dry-|adaptive|dynatemp|mirostat|logit-bias|grammar|json-schema|backend-sampling)/],
-    ['memory', /(?:cache|mlock|mmap|direct-io|repack|swa-full|context-shift)/],
-    ['hardware', /(?:device|offload|gpu|split-mode|tensor-split|main-gpu|fit-|cpu-moe|n-cpu-moe|override-tensor|check-tensors|no-host)/],
-    ['prompt', /(?:prompt|chat|conversation|single-turn|multiline-input|reasoning|jinja|special|simple-io)/],
+    ['memory', /(?:cache|mlock|mmap|direct-io|repack|swa-full|context-shift|flash-attn)/],
+    ['hardware', /(?:device|offload|gpu|split-mode|tensor-split|main-gpu|--fit\b|fit-|cpu-moe|n-cpu-moe|override-tensor|check-tensors|no-host)/],
+    ['prompt', /(?:prompt|chat|conversation|single-turn|multiline-input|reasoning|jinja|special|simple-io|^--file$|^--binary-file$)/],
     ['runtime', /(?:threads|cpu-|ctx|context|predict|batch|keep|prio|poll|numa|rope|yarn|warmup|perf|escape|parallel)/],
     ['model', /(?:model|hf-|docker-repo|override-kv)/]
 ];
 
-const categoryFollowups = {
-    model: 'Use it when selecting or configuring the model source for this command.',
-    runtime: 'Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.',
-    hardware: 'Set it only when device placement or accelerator behavior needs to differ from automatic selection.',
-    memory: 'Use it when tuning model loading, cache use, or memory pressure for the target system.',
-    sampling: 'Set it when the generation strategy needs to differ from the model or llama.cpp default.',
-    prompt: 'Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.',
-    multimodal: 'Use it only with models and endpoints that support the corresponding media or audio capability.',
-    server: 'Use it to configure the long-running HTTP server or one of its exposed capabilities.',
-    speculative: 'Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.',
-    adapters: 'Use it when applying an adapter or control vector to the loaded model.',
-    logging: 'Leave it unset for normal output, or set it when diagnosing or recording a run.',
-    presets: 'This action or preset is intended for deliberate one-command setup or inspection.',
-    advanced: 'Leave it unset unless the workload specifically requires this advanced behavior.'
-};
+const boilerplateSuffixes = [
+    'Use it when selecting or configuring the model source for this command.',
+    'Leave it unset to keep the upstream runtime default, or set it when the workload needs an explicit override.',
+    'Set it only when device placement or accelerator behavior needs to differ from automatic selection.',
+    'Use it when tuning model loading, cache use, or memory pressure for the target system.',
+    'Set it when the generation strategy needs to differ from the model or llama.cpp default.',
+    'Use it when the prompt, chat template, or interactive behavior needs an explicit command-line setting.',
+    'Use it only with models and endpoints that support the corresponding media or audio capability.',
+    'Use it to configure the long-running HTTP server or one of its exposed capabilities.',
+    'Tune it only when speculative decoding is enabled and the draft strategy requires an explicit override.',
+    'Use it when applying an adapter or control vector to the loaded model.',
+    'Leave it unset for normal output, or set it when diagnosing or recording a run.',
+    'This action or preset is intended for deliberate one-command setup or inspection.',
+    'Leave it unset unless the workload specifically requires this advanced behavior.'
+];
 
 function chooseCanonical(aliases) {
     return aliases.find(alias => alias.startsWith('--') && !alias.startsWith('--no-'))
@@ -168,6 +219,10 @@ function argumentTail(signature, aliases) {
     return signature.slice(end).replace(/^\s+/, '');
 }
 
+function preferredAlias(aliases, canonical) {
+    return aliases.find(alias => /^-[^-]/.test(alias)) || canonical;
+}
+
 function valueFor(signature, aliases, canonical) {
     const tail = argumentTail(signature, aliases);
     const positive = aliases.find(alias => alias.startsWith('--') && !alias.startsWith('--no-'));
@@ -202,7 +257,7 @@ function valueFor(signature, aliases, canonical) {
         };
     }
     if (!tail) {
-        const action = /(?:help|usage|version|cache-list|completion-bash|list-devices|default)$/.test(canonical);
+        const action = /(?:help|usage|version|cache-list|completion-bash|list-devices|default|-spec)$/.test(canonical);
         return {
             value: { type: action ? 'action' : 'boolean' },
             serialization: { emit: 'boolean', preferredAlias: preferredAlias(aliases, canonical) }
@@ -220,13 +275,13 @@ function valueFor(signature, aliases, canonical) {
             serialization: { emit: 'pair', preferredAlias: preferredAlias(aliases, canonical) }
         };
     }
-    if (/(?:^|\s)(?:N|INDEX|PORT|SECONDS|SEED|START END)(?:$|\s)/.test(tail)) {
+    if (/(?:^|\s)(?:N|INDEX|PORT|SECONDS|SEED)(?:$|\s)/.test(tail)) {
         return {
             value: { type: 'integer' },
             serialization: { emit: 'pair', preferredAlias: preferredAlias(aliases, canonical) }
         };
     }
-    if (/(?:SIMILARITY|PROBABILITY|SCALE|THRESHOLD|^P$)/.test(tail)) {
+    if (/(?:^|\s)(?:SIMILARITY|PROBABILITY|SCALE|THRESHOLD|P)(?:$|\s)/.test(tail)) {
         return {
             value: { type: 'number' },
             serialization: { emit: 'pair', preferredAlias: preferredAlias(aliases, canonical) }
@@ -238,8 +293,34 @@ function valueFor(signature, aliases, canonical) {
     };
 }
 
-function preferredAlias(aliases, canonical) {
-    return aliases.find(alias => /^-[^-]/.test(alias)) || canonical;
+function extractUpstreamDefault(rowsForGroup) {
+    for (const row of rowsForGroup) {
+        const text = String(row.explanation || '')
+            .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+            .replace(/<br\s*\/?\s*>/gi, ' ')
+            .replace(/<[^>]+>/g, ' ');
+        const match = text.match(/\(default:\s*([^)]+)\)/i)
+            || text.match(/,\s*default:\s*([^.;)]+)/i);
+        if (!match) continue;
+        const cleaned = match[1].replace(/\s+/g, ' ').trim().replace(/^['"]|['"]$/g, '');
+        if (!cleaned || cleaned === 'unused') continue;
+        if (cleaned.length > 60) return `${cleaned.slice(0, 57).replace(/\s+\S*$/, '')}…`;
+        return cleaned;
+    }
+    return '';
+}
+
+function extractAllowedValues(rowsForGroup) {
+    for (const row of rowsForGroup) {
+        const match = String(row.explanation || '').match(/allowed values:\s*([^<]+)/i);
+        if (!match) continue;
+        const values = match[1]
+            .split(',')
+            .map(item => item.trim().replace(/^['"`]|['"`]$/g, ''))
+            .filter(Boolean);
+        if (values.length >= 2) return values;
+    }
+    return null;
 }
 
 function summaryFromUpstream(explanation, label) {
@@ -250,7 +331,8 @@ function summaryFromUpstream(explanation, label) {
         .replace(/\s*\(default[^)]*\)/gi, '')
         .replace(/\s+/g, ' ')
         .trim()
-        .replace(/[.!?]+/g, '')
+        .replace(/[,;:\s]+$/g, '')
+        .replace(/[.!?]+$/g, '')
         .replace(/^whether to\s+/i, 'Controls whether to ')
         .replace(/^number of\s+/i, 'Sets the number of ')
         .replace(/^path to\s+/i, 'Sets the path to ')
@@ -258,25 +340,58 @@ function summaryFromUpstream(explanation, label) {
         .replace(/^show\s+/i, 'Shows ')
         .replace(/^set\s+/i, 'Sets ')
         .replace(/^use\s+/i, 'Uses ')
-        .replace(/^enable\s+/i, 'Enables ');
-    if (!summary || summary.length < 20) summary = `Controls ${label.toLowerCase()} for llama.cpp`;
-    if (summary.length > 190) summary = `${summary.slice(0, 187).replace(/\s+\S*$/, '')}`;
-    return summary[0].toUpperCase() + summary.slice(1) + '.';
+        .replace(/^enable\s+/i, 'Enables ')
+        .replace(/^ip address/i, 'IP address');
+    if (!summary || summary.length < 16) summary = `Controls ${label.toLowerCase()} for llama.cpp`;
+    if (summary.length > 200) summary = summary.slice(0, 197).replace(/\s+\S*$/, '').replace(/[,;:\s]+$/g, '');
+    return `${summary[0].toUpperCase()}${summary.slice(1)}.`;
+}
+
+function stripBoilerplate(description) {
+    let text = String(description || '').trim();
+    for (const suffix of boilerplateSuffixes) {
+        if (text.endsWith(suffix)) {
+            text = text.slice(0, -suffix.length).trim();
+        }
+    }
+    return text;
 }
 
 function isSecret(canonical) {
     return /(?:api-key$|hf-token$)/.test(canonical);
 }
 
+function providesModel(canonical) {
+    return /^--(?:models-dir|models-preset|gpt-oss-|vision-gemma-|embd-gemma-|fim-qwen-)/.test(canonical);
+}
+
+function mergeChoiceOptions(existingValue, inferredValue) {
+    if (existingValue?.optionsRef) return existingValue;
+    if (existingValue?.type !== 'choice' || inferredValue?.type !== 'choice' || !inferredValue.options) {
+        return existingValue;
+    }
+    const existingOptions = existingValue.options || [];
+    const seen = new Set(existingOptions.map(opt => typeof opt === 'object' ? opt.value : opt));
+    const merged = [...existingOptions];
+    for (const opt of inferredValue.options) {
+        const val = typeof opt === 'object' ? opt.value : opt;
+        if (!seen.has(val)) {
+            merged.push(opt);
+            seen.add(val);
+        }
+    }
+    return { ...existingValue, options: merged };
+}
+
 const usedIds = new Set();
 const flags = groups.sort((a, b) => a.order - b.order).map(group => {
     const existing = group.aliases.map(alias => currentByAlias.get(alias)).find(Boolean);
-    const legacy = group.aliases.map(alias => legacyByAlias.get(alias)).find(Boolean);
     const provisionalCanonical = chooseCanonical(group.aliases);
-    const custom = special.get(provisionalCanonical);
+    const custom = special.get(provisionalCanonical)
+        || (existing ? special.get(existing.canonical) : null);
     const manual = existing && manualIds.has(existing.id) ? existing : null;
     const canonical = custom?.canonical || (existing && group.aliases.includes(existing.canonical) ? existing.canonical : provisionalCanonical);
-    let id = custom?.id || existing?.id || legacy?.id || toId(canonical);
+    let id = custom?.id || existing?.id || toId(canonical);
     if (usedIds.has(id)) {
         let suffix = 2;
         while (usedIds.has(`${id}${suffix}`)) suffix += 1;
@@ -285,11 +400,46 @@ const flags = groups.sort((a, b) => a.order - b.order).map(group => {
     usedIds.add(id);
 
     const modes = [...group.modes].sort((a, b) => ['cli', 'server'].indexOf(a) - ['cli', 'server'].indexOf(b));
-    const label = custom?.label || existing?.label || legacy?.label || toLabel(canonical);
+    const label = custom?.label || existing?.label || toLabel(canonical);
     const category = custom?.category || existing?.category || categoryFor(canonical, group.aliases, modes);
-    const inferred = custom?.value
-        ? { value: custom.value, serialization: { emit: 'pair', preferredAlias: canonical } }
-        : valueFor(group.rows[0].signature, group.aliases, canonical);
+    const inferred = valueFor(group.rows[0].signature, group.aliases, canonical);
+    const upstreamDefault = extractUpstreamDefault(group.rows);
+
+    let value;
+    if (custom?.value) {
+        value = { ...custom.value };
+    } else if (manual?.value) {
+        value = { ...manual.value };
+    } else if (existing?.value) {
+        value = mergeChoiceOptions({ ...existing.value }, inferred.value);
+    } else {
+        value = { ...inferred.value };
+    }
+
+    if (value.type === 'choice' && value.options) {
+        value.options = value.options.map(option => typeof option === 'string'
+            ? { value: option, label: option ? option[0].toUpperCase() + option.slice(1) : 'Unset' }
+            : option);
+    }
+
+    if (upstreamDefault) value.upstreamDefault = upstreamDefault;
+    else delete value.upstreamDefault;
+
+    const serialization = custom?.serialization
+        || manual?.serialization
+        || existing?.serialization
+        || inferred.serialization;
+
+    const cleanUpstreamSummary = summaryFromUpstream(group.rows[0].explanation, label);
+    let description;
+    if (custom?.description) {
+        description = custom.description;
+    } else if (manual?.description) {
+        description = stripBoilerplate(manual.description) || cleanUpstreamSummary;
+    } else {
+        description = cleanUpstreamSummary;
+    }
+
     const record = {
         id,
         label,
@@ -297,41 +447,90 @@ const flags = groups.sort((a, b) => a.order - b.order).map(group => {
         modes,
         canonical,
         aliases: group.aliases.filter(alias => alias !== canonical),
-        value: manual?.value || inferred.value,
-        description: custom?.description || manual?.description || `${summaryFromUpstream(group.rows[0].explanation, label)} ${categoryFollowups[category]}`,
-        serialization: manual?.serialization || inferred.serialization
+        value,
+        description,
+        serialization
     };
-    if (existing && !custom) {
-        // Keep curated metadata for options that already exist; refresh only what upstream owns.
-        const kept = { ...existing, modes, canonical, aliases: record.aliases };
-        delete kept.deprecated;
-        delete kept.experimental;
-        if (group.rows.some(row => /DEPRECATED/i.test(row.explanation))) kept.deprecated = true;
-        if (group.rows.some(row => /experimental/i.test(row.explanation))) kept.experimental = true;
-        return kept;
-    }
-    if (record.value.type === 'choice' && record.value.options) {
-        record.value.options = record.value.options.map(option => typeof option === 'string'
-            ? { value: option, label: option ? option[0].toUpperCase() + option.slice(1) : 'Unset' }
-            : option);
-    }
-    if (featuredIds.has(id)) record.featured = true;
+
     const sourcePriority = new Map([
         ['--model', 1], ['--hf-repo', 2], ['--model-url', 3], ['--docker-repo', 4]
     ]).get(canonical);
     if (sourcePriority) record.sourcePriority = sourcePriority;
-    if (canonical === '--port') record.validation = { integer: true, min: 1, max: 65535 };
-    if (manual?.validation) record.validation = manual.validation;
+    if (providesModel(canonical)) record.providesModel = true;
+
+    const validation = custom?.validation || manual?.validation || existing?.validation
+        || (canonical === '--port' ? { integer: true, min: 1, max: 65535 } : null);
+    if (validation) record.validation = validation;
+
     if (isSecret(canonical)) record.secret = true;
     if (group.rows.some(row => /DEPRECATED/i.test(row.explanation))) record.deprecated = true;
     if (group.rows.some(row => /experimental/i.test(row.explanation))) record.experimental = true;
     return record;
 });
 
+// Sync cacheTypes optionSet and quantizedCacheTypes with upstream allowed values.
+const cacheGroup = groups.find(group => group.aliases.includes('--cache-type-k'));
+const upstreamCacheTypes = cacheGroup ? extractAllowedValues(cacheGroup.rows) : null;
+const optionSets = { ...current.optionSets };
+const validationSets = { ...current.validationSets };
+if (upstreamCacheTypes) {
+    optionSets.cacheTypes = [
+        { value: '', label: 'Unset' },
+        ...upstreamCacheTypes.map(value => ({ value, label: value }))
+    ];
+    validationSets.quantizedCacheTypes = upstreamCacheTypes.filter(type => !['f32', 'f16', 'bf16'].includes(type));
+}
+
+// Rename sidebar category "Presets & actions" to "Model defaults & actions" to avoid Preset dropdown collision.
+const categories = current.categories.map(category => category.id === 'presets'
+    ? { ...category, label: 'Model defaults & actions' }
+    : category);
+
+// Ensure public-server and tensor-split-format live declaratively in compatibilityRules.
+const compatibilityRules = [...(current.compatibilityRules || [])];
+const hasRule = id => compatibilityRules.some(rule => rule.id === id);
+if (!hasRule('public-server')) {
+    compatibilityRules.push({
+        id: 'public-server',
+        severity: 'warning',
+        fieldId: 'host',
+        modes: ['server'],
+        message: 'Server is bound to 0.0.0.0 without an API key or API key file.',
+        when: {
+            all: [
+                { fieldId: 'host', operator: 'equals', value: '0.0.0.0' },
+                { fieldId: 'apiKey', operator: 'notFilled' },
+                { fieldId: 'apiKeyFile', operator: 'notFilled' }
+            ]
+        }
+    });
+}
+if (!hasRule('tensor-split-format')) {
+    compatibilityRules.push({
+        id: 'tensor-split-format',
+        severity: 'warning',
+        fieldId: 'tensorSplit',
+        message: 'Tensor split contains unusual characters; use comma-separated proportions such as 1,1 or 3,1.',
+        when: {
+            all: [
+                { fieldId: 'tensorSplit', operator: 'filled' },
+                { fieldId: 'tensorSplit', operator: 'notMatches', pattern: '^[0-9.,\\s]+$' }
+            ]
+        }
+    });
+}
+
+// Drop dead `featured` property from non-flag fields as well.
+const fields = (current.fields || []).map(({ featured, ...rest }) => rest);
+
 const output = {
     ...current,
     meta: { ...current.meta, auditedAt: new Date().toISOString().slice(0, 10) },
-    fields: current.fields,
+    optionSets,
+    validationSets,
+    compatibilityRules,
+    categories,
+    fields,
     flags
 };
 

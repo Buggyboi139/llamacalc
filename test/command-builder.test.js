@@ -158,3 +158,40 @@ test('server workload presets generate their fixed semantic arguments', () => {
         );
     }
 });
+
+test('supports auto/all GPU layers, scaled adapters, split-pair, repeat-pair, and PATH binary mode', () => {
+    const state = makeState({
+        modelPath: '/models/qwen.gguf',
+        gpuLayers: 'all',
+        loraScaled: 'a.gguf:0.5',
+        controlVectorLayerRange: '1 12',
+        overrideTensor: 'blk\\.0=CPU\nblk\\.1=CPU'
+    }, { usePathExecutable: true, platform: 'linux', mode: 'server' });
+
+    const validation = validateState(registry, state);
+    assert.equal(validation.errorsById.size, 0);
+
+    const model = buildArguments(registry, state, validation);
+    assert.equal(model.executable, 'llama-server');
+    assert.deepEqual(model.groups, [
+        { kind: 'group', values: ['-m', '/models/qwen.gguf'] },
+        { kind: 'group', values: ['-ot', 'blk\\.0=CPU'] },
+        { kind: 'group', values: ['-ot', 'blk\\.1=CPU'] },
+        { kind: 'group', values: ['-ngl', 'all'] },
+        { kind: 'group', values: ['--lora-scaled', 'a.gguf:0.5'] },
+        { kind: 'group', values: ['--control-vector-layer-range', '1', '12'] }
+    ]);
+});
+
+test('router flags and model-default actions suppress the missing-source warning', () => {
+    for (const valuesOverride of [
+        { modelsDir: '/models' },
+        { modelsPreset: '/models/presets.ini' },
+        { gptOss20bDefault: true },
+        { fimQwen7bSpec: true }
+    ]) {
+        const state = makeState(valuesOverride);
+        const model = buildArguments(registry, state, validateState(registry, state));
+        assert.equal(model.warnings.some(w => w.id === 'missing-source'), false, JSON.stringify(valuesOverride));
+    }
+});

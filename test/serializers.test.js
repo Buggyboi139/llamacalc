@@ -24,13 +24,18 @@ test('POSIX serializer leaves safe tokens unquoted', () => {
     assert.equal(quotePosix('0.95'), '0.95');
 });
 
-test('macOS uses POSIX quoting and backslash continuation', () => {
+test('POSIX serializer quotes backslashes so regexes survive Bash/Zsh', () => {
+    assert.equal(quotePosix('blk\\.0=CPU'), "'blk\\.0=CPU'");
+    assert.equal(quotePosix('foo\\bar'), "'foo\\bar'");
+});
+
+test('macOS uses POSIX quoting and keeps flag-value pairs together on continuation lines', () => {
     const command = serializeCommand(
-        model('./llama-cli', ['-m', 'model one.gguf']),
+        model('./llama-cli', ['-m', 'model one.gguf', '-c', '8192']),
         { platform: 'macos', multiline: true }
     );
 
-    assert.equal(command, "./llama-cli \\\n  -m \\\n  'model one.gguf'");
+    assert.equal(command, "./llama-cli \\\n  -m 'model one.gguf' \\\n  -c 8192");
 });
 
 test('raw segments remain verbatim in POSIX output', () => {
@@ -59,13 +64,13 @@ test('PowerShell leaves safe Windows paths unquoted', () => {
     assert.equal(quotePowerShell('.\\build\\bin\\llama-cli.exe'), '.\\build\\bin\\llama-cli.exe');
 });
 
-test('PowerShell multiline uses a backtick continuation', () => {
+test('PowerShell multiline uses a backtick continuation and keeps flag pairs together', () => {
     const command = serializeCommand(
-        model('llama-cli.exe', ['-m', 'model.gguf']),
+        model('llama-cli.exe', ['-m', 'model.gguf', '-c', '4096']),
         { platform: 'windows', windowsShell: 'powershell', multiline: true }
     );
 
-    assert.equal(command, 'llama-cli.exe `\n  -m `\n  model.gguf');
+    assert.equal(command, 'llama-cli.exe `\n  -m model.gguf `\n  -c 4096');
 });
 
 test('raw segments remain verbatim in PowerShell output', () => {
@@ -103,13 +108,13 @@ test('Command Prompt preserves empty arguments', () => {
     assert.equal(quoteCommandPrompt(''), '""');
 });
 
-test('Command Prompt multiline uses caret continuation', () => {
+test('Command Prompt multiline uses caret continuation and keeps flag pairs together', () => {
     const command = serializeCommand(
-        model('llama-cli.exe', ['-m', 'model.gguf']),
+        model('llama-cli.exe', ['-m', 'model.gguf', '-c', '4096']),
         { platform: 'windows', windowsShell: 'cmd', multiline: true }
     );
 
-    assert.equal(command, 'llama-cli.exe ^\n  -m ^\n  model.gguf');
+    assert.equal(command, 'llama-cli.exe ^\n  -m model.gguf ^\n  -c 4096');
 });
 
 test('raw segments remain verbatim in Command Prompt output', () => {

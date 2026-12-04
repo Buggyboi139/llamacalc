@@ -2,18 +2,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     const searchInput = document.getElementById('flagSearch');
     const presetSelector = document.getElementById('presetSelector');
     const loadError = document.getElementById('loadError');
+    const importDialog = document.getElementById('importDialog');
+    const importInput = document.getElementById('importCommandInput');
     const benchmarks = LlamaCalcBenchmarks;
     let registry = null;
     let state = null;
     let searchQuery = '';
     let command = '';
     let logs = benchmarks.loadLogs(localStorage);
+    let profiles = LlamaCalcState.loadProfiles(localStorage);
+    let activeProfileId = '';
 
     const renderer = LlamaCalcRender.createRenderer(document, {
         onFieldChange(fieldId, value) {
             if (!state) return;
             state.values[fieldId] = value;
+            updateField(fieldId);
+        },
+        onFieldClear(fieldId) {
+            if (!registry || !state) return;
+            const field = registry.allById.get(fieldId);
+            if (!field) return;
+            state.values[fieldId] = LlamaCalcState.emptyValue(field);
             update();
+            renderer.announce(`${field.label} cleared.`);
         },
         onCategoryChange(categoryId) {
             if (!state) return;
@@ -24,6 +36,11 @@ document.addEventListener('DOMContentLoaded', async () => {
             LlamaCalcRender.scrollToFlagWorkspace(document);
         },
         onWarningFocus: focusField,
+        onLoadLog(log) {
+            if (!registry || !state) return;
+            importCommandText(log.command, `Loaded "${log.name}" into builder.`);
+            LlamaCalcRender.scrollToFlagWorkspace(document);
+        },
         onCopyLog(log) {
             copyText(log.command, 'Logged command copied.');
         },
@@ -41,10 +58,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     try {
         registry = await LlamaCalcRegistry.loadRegistry('flags.json');
-        state = LlamaCalcState.loadState(localStorage, registry);
+        const fromHash = LlamaCalcState.decodeStateFromHash(window.location.hash, registry);
+        state = fromHash || LlamaCalcState.loadState(localStorage, registry);
         LlamaCalcPresets.ensurePresetForMode(registry, state);
         ensureActiveCategory();
         update();
+        if (fromHash) renderer.announce('Shared command loaded from link.');
     } catch (error) {
         loadError.textContent = `LlamaCalc could not load its flag registry. ${error.message}`;
         loadError.hidden = false;
@@ -52,19 +71,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
 
     function ensureActiveCategory() {
-        if (!state || state.activeCategory === 'essentials') return;
+        if (!state || state.activeCategory === 'essentials' || state.activeCategory === 'configured') return;
         const categoryExists = registry.categories.some(category => category.id === state.activeCategory);
         const categoryHasFlags = registry.forCategory(state.activeCategory, state.mode).length > 0;
         if (!categoryExists || !categoryHasFlags) state.activeCategory = 'essentials';
     }
 
-    function update() {
-        if (!registry || !state) return;
+    function computeView() {
         const validation = LlamaCalcValidation.validateState(registry, state);
         const model = LlamaCalcCommand.buildArguments(registry, state, validation);
         command = LlamaCalcSerializers.serializeCommand(model, state);
         const searchResults = LlamaCalcSearch.searchFlags(registry, searchQuery, state.mode);
-        renderer.render({
+        return {
             registry,
             state,
             validation,
@@ -72,8 +90,20 @@ document.addEventListener('DOMContentLoaded', async () => {
             command,
             searchQuery,
             searchResults,
-            logs
-        });
+            profiles,
+            activeProfileId
+        };
+    }
+
+    function update() {
+        if (!registry || !state) return;
+        renderer.render(computeView());
+        LlamaCalcState.saveState(localStorage, state, registry);
+    }
+
+    function updateField(fieldId) {
+        if (!registry || !state) return;
+        renderer.renderFieldUpdate(computeView(), fieldId);
         LlamaCalcState.saveState(localStorage, state, registry);
     }
 
@@ -88,11 +118,32 @@ document.addEventListener('DOMContentLoaded', async () => {
         requestAnimationFrame(() => document.getElementById(`field-${fieldId}`)?.focus());
     }
 
+    function importCommandText(rawCommand, customMessage = '') {
+        if (!registry || !state) return;
+        const result = LlamaCalcImporter.parseCommand(rawCommand, registry, state);
+        state = result.state;
+        activeProfileId = '';
+        LlamaCalcPresets.ensurePresetForMode(registry, state);
+        ensureActiveCategory();
+        searchQuery = '';
+        searchInput.value = '';
+        update();
+        if (customMessage) {
+            renderer.announce(customMessage);
+            return;
+        }
+        const unknownNote = result.unknownFlags.length
+            ? ` ${result.unknownFlags.length} unrecognized moved to Extra flags.`
+            : '';
+        renderer.announce(`Imported ${result.importedCount} ${result.importedCount === 1 ? 'option' : 'options'}.${unknownNote}`);
+    }
+
     function bindShellControls() {
         for (const input of document.querySelectorAll('input[name="mode"]')) {
             input.addEventListener('change', event => {
                 if (!state || !event.currentTarget.checked) return;
                 state.mode = event.currentTarget.value;
+                activeProfileId = '';
                 LlamaCalcPresets.ensurePresetForMode(registry, state);
                 ensureActiveCategory();
                 update();
@@ -100,13 +151,60 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
         presetSelector.addEventListener('change', event => {
             if (!registry || !state) return;
-            const preset = LlamaCalcPresets.applyPreset(registry, state, event.currentTarget.value);
+            const value = event.currentTarget.value;
+            if (value.startsWith('profile:')) {
+                const profileId = value.slice('profile:'.length);
+                const profile = profiles.find(item => item.id === profileId);
+                if (!profile) return;
+                state = LlamaCalcState.applyProfile(profile, registry);
+                activeProfileId = profile.id;
+                LlamaCalcPresets.ensurePresetForMode(registry, state);
+                ensureActiveCategory();
+                searchQuery = '';
+                searchInput.value = '';
+                update();
+                presetSelector.focus({ preventScroll: true });
+                renderer.announce(`Loaded saved profile "${profile.name}".`);
+                return;
+            }
+            activeProfileId = '';
+            const preset = LlamaCalcPresets.applyPreset(registry, state, value);
             searchQuery = '';
             searchInput.value = '';
             update();
             presetSelector.focus({ preventScroll: true });
             renderer.announce(`${preset.label} preset applied. Essentials updated.`);
         });
+
+        document.getElementById('saveProfileBtn').addEventListener('click', () => {
+            if (!registry || !state) return;
+            const active = profiles.find(item => item.id === activeProfileId);
+            const suggested = active?.name || (state.values.modelPath || state.values.hfRepo || 'My setup').split(/[\\/]/).pop();
+            const name = window.prompt('Save current builder settings as a local profile:', suggested);
+            if (!name || !name.trim()) return;
+            const existingIndex = profiles.findIndex(item => item.name.toLowerCase() === name.trim().toLowerCase());
+            const entry = LlamaCalcState.createProfile(name, state, registry, {
+                id: existingIndex >= 0 ? () => profiles[existingIndex].id : undefined
+            });
+            if (existingIndex >= 0) profiles[existingIndex] = entry;
+            else profiles.unshift(entry);
+            activeProfileId = entry.id;
+            LlamaCalcState.saveProfiles(localStorage, profiles);
+            update();
+            renderer.announce(`Saved profile "${entry.name}".`);
+        });
+
+        document.getElementById('deleteProfileBtn').addEventListener('click', () => {
+            if (!activeProfileId) return;
+            const profile = profiles.find(item => item.id === activeProfileId);
+            if (!profile || !window.confirm(`Delete saved profile "${profile.name}"?`)) return;
+            profiles = profiles.filter(item => item.id !== activeProfileId);
+            activeProfileId = '';
+            LlamaCalcState.saveProfiles(localStorage, profiles);
+            update();
+            renderer.announce(`Deleted profile "${profile.name}".`);
+        });
+
         for (const input of document.querySelectorAll('input[name="platform"]')) {
             input.addEventListener('change', event => {
                 if (!state || !event.currentTarget.checked) return;
@@ -125,6 +223,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('multilineCheck').addEventListener('change', event => {
             if (!state) return;
             state.multiline = event.currentTarget.checked;
+            update();
+        });
+        document.getElementById('usePathExecCheck').addEventListener('change', event => {
+            if (!state) return;
+            state.usePathExecutable = event.currentTarget.checked;
             update();
         });
 
@@ -147,6 +250,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         });
         document.addEventListener('keydown', event => {
             if (event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey) return;
+            if (importDialog?.open) return;
             const target = event.target;
             if (target.closest?.('input, textarea, select, button, [contenteditable="true"]')) return;
             event.preventDefault();
@@ -156,11 +260,54 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('copyCommandBtn').addEventListener('click', () => {
             if (command) copyText(command, 'Command copied.');
         });
+
+        document.getElementById('copyShareUrlBtn').addEventListener('click', () => {
+            if (!registry || !state) return;
+            const hash = LlamaCalcState.encodeStateToHash(state, registry);
+            const url = `${window.location.origin}${window.location.pathname}${hash}`;
+            try {
+                window.history.replaceState(null, '', hash);
+            } catch {
+                // Ignore history restrictions on non-standard origins.
+            }
+            const hasSecrets = registry.flags.some(flag => flag.secret && LlamaCalcValidation.filled(state.values[flag.id]));
+            const message = hasSecrets
+                ? 'Share link copied (secret fields omitted).'
+                : 'Share link copied.';
+            copyText(url, message);
+        });
+
+        document.getElementById('importCommandBtn').addEventListener('click', () => {
+            if (!importDialog) return;
+            importInput.value = '';
+            if (typeof importDialog.showModal === 'function') importDialog.showModal();
+            else importDialog.setAttribute('open', '');
+            importInput.focus();
+        });
+        document.getElementById('importCancelBtn').addEventListener('click', () => {
+            if (typeof importDialog.close === 'function') importDialog.close();
+            else importDialog.removeAttribute('open');
+        });
+        document.getElementById('importForm').addEventListener('submit', event => {
+            event.preventDefault();
+            const raw = importInput.value.trim();
+            if (typeof importDialog.close === 'function') importDialog.close();
+            else importDialog.removeAttribute('open');
+            if (!raw) return;
+            importCommandText(raw);
+        });
+
         document.getElementById('resetBuilderBtn').addEventListener('click', () => {
             if (!registry || !state || !window.confirm('Reset every builder field and target setting?')) return;
             state = LlamaCalcState.defaultState(registry);
+            activeProfileId = '';
             searchQuery = '';
             searchInput.value = '';
+            try {
+                if (window.location.hash) window.history.replaceState(null, '', window.location.pathname);
+            } catch {
+                // Ignore history restrictions.
+            }
             update();
             renderer.announce('Builder reset.');
         });

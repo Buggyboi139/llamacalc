@@ -3,7 +3,18 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRegistry } = require('../lib/registry.js');
-const { STATE_KEY, defaultState, loadState, saveState } = require('../lib/state.js');
+const {
+    STATE_KEY,
+    defaultState,
+    loadState,
+    saveState,
+    encodeStateToHash,
+    decodeStateFromHash,
+    loadProfiles,
+    saveProfiles,
+    createProfile,
+    applyProfile
+} = require('../lib/state.js');
 
 const data = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'flags.json'), 'utf8'));
 const registry = createRegistry(data);
@@ -101,6 +112,59 @@ test('persists the existing flat shape with platform controls', () => {
 test('invalid saved JSON falls back to defaults', () => {
     const state = loadState(memoryStorage({ [STATE_KEY]: '{broken' }), registry);
     assert.deepEqual(state, defaultState(registry));
+});
+
+test('saves sparse state omitting empty fields', () => {
+    const storage = memoryStorage();
+    const state = defaultState(registry);
+    state.values.modelPath = '/models/a.gguf';
+    saveState(storage, state, registry);
+
+    const saved = JSON.parse(storage.getItem(STATE_KEY));
+    assert.equal(saved.modelPath, '/models/a.gguf');
+    assert.equal(saved.ctxSize, undefined);
+    assert.ok(Object.keys(saved).length < 15);
+});
+
+test('encodes and decodes shareable URL hashes without secrets', () => {
+    const state = defaultState(registry);
+    state.mode = 'cli';
+    state.usePathExecutable = true;
+    state.values.modelPath = '/models/Qwen 3 · café.gguf';
+    state.values.ctxSize = '32768';
+    state.values.apiKey = 'super-secret';
+    state.values.hfToken = 'hf-secret';
+
+    const hash = encodeStateToHash(state, registry);
+    assert.ok(hash.startsWith('#s='));
+    const decoded = decodeStateFromHash(hash, registry);
+
+    assert.equal(decoded.mode, 'cli');
+    assert.equal(decoded.usePathExecutable, true);
+    assert.equal(decoded.values.modelPath, '/models/Qwen 3 · café.gguf');
+    assert.equal(decoded.values.ctxSize, '32768');
+    assert.equal(decoded.values.apiKey, '');
+    assert.equal(decoded.values.hfToken, '');
+    assert.equal(decodeStateFromHash('#invalid', registry), null);
+});
+
+test('creates, persists, and applies named local profiles without secrets', () => {
+    const storage = memoryStorage();
+    const state = defaultState(registry);
+    state.values.modelPath = '/models/rig.gguf';
+    state.values.gpuLayers = 'all';
+    state.values.apiKey = 'never-save';
+
+    const profile = createProfile('Dual 3090', state, registry);
+    saveProfiles(storage, [profile]);
+    const loaded = loadProfiles(storage);
+
+    assert.equal(loaded.length, 1);
+    assert.equal(loaded[0].name, 'Dual 3090');
+    const restored = applyProfile(loaded[0], registry);
+    assert.equal(restored.values.modelPath, '/models/rig.gguf');
+    assert.equal(restored.values.gpuLayers, 'all');
+    assert.equal(restored.values.apiKey, '');
 });
 
 module.exports = { memoryStorage };

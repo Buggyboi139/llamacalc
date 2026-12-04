@@ -171,3 +171,24 @@ test('warns when Command Prompt will expand a percent-delimited value', () => {
 
     assert.match(result.warnings.find(warning => warning.id === 'cmd-percent-expansion').message, /environment variable/);
 });
+
+test('validates gpuLayers auto/all/int and controlVectorLayerRange start-end format', () => {
+    for (const valid of ['auto', 'all', '0', '42', '-1']) {
+        assert.equal(validateState(registry, stateWith({ gpuLayers: valid })).errorsById.has('gpuLayers'), false, valid);
+    }
+    assert.match(validateState(registry, stateWith({ gpuLayers: 'half' })).errorsById.get('gpuLayers'), /auto, or all/);
+
+    assert.equal(validateState(registry, stateWith({ controlVectorLayerRange: '1 12' })).errorsById.has('controlVectorLayerRange'), false);
+    assert.match(validateState(registry, stateWith({ controlVectorLayerRange: '12' })).errorsById.get('controlVectorLayerRange'), /start and end/i);
+});
+
+test('warns about tensor split unusual characters via compatibility rules and Command Prompt embedded newlines', () => {
+    const split = validateState(registry, stateWith({ tensorSplit: '3/1' }));
+    assert.ok(split.warnings.some(w => w.id === 'tensor-split-format'));
+
+    const cmdNewline = validateState(registry, stateWith(
+        { prompt: 'line 1\nline 2' },
+        { mode: 'cli', platform: 'windows', windowsShell: 'cmd' }
+    ));
+    assert.ok(cmdNewline.warnings.some(w => w.id === 'cmd-newline-break'));
+});

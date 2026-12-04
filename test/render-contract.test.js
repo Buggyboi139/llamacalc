@@ -49,7 +49,11 @@ test('preset selector is a distinct labeled control between tool and operating s
 
 test('shell contains workbench and preserved benchmark landmarks', () => {
     const html = readIndex();
-    for (const id of ['categoryNav', 'flagWorkspace', 'presetApplies', 'commandOutput', 'warningList', 'benchmarkLog', 'logTable']) {
+    for (const id of [
+        'categoryNav', 'flagWorkspace', 'presetApplies', 'commandOutput', 'warningList',
+        'benchmarkLog', 'logTable', 'importDialog', 'importCommandBtn', 'copyShareUrlBtn',
+        'usePathExecCheck', 'saveProfileBtn', 'deleteProfileBtn'
+    ]) {
         assert.match(html, new RegExp(`id="${id}"`));
     }
 });
@@ -281,6 +285,35 @@ test('Essentials follows the active preset while normal category tabs remain com
     const advanced = itemsForCategory(registry, state).map(field => field.id);
     assert.ok(advanced.includes('serverPath'));
     assert.ok(advanced.includes('extraFlags'));
+
+    state.activeCategory = 'configured';
+    state.values = { modelPath: '/models/a.gguf', ctxSize: '8192' };
+    const configured = itemsForCategory(registry, state).map(field => field.id);
+    assert.deepEqual(configured, ['modelPath', 'ctxSize']);
+});
+
+test('renderer shows inline descriptions, upstream defaults, and per-field clear buttons', () => {
+    const { createFlagCard } = require('../lib/render');
+    const flag = {
+        id: 'ctxSize',
+        label: 'Context size',
+        canonical: '--ctx-size',
+        aliases: ['-c'],
+        value: { type: 'integer', upstreamDefault: '0, 0 = loaded from model' },
+        description: 'Size of the prompt context.'
+    };
+    const configured = createFlagCard(fakeDocument, flag, '8192', '', {});
+    const all = descendants(configured);
+    const desc = all.find(el => el.id === 'description-ctxSize');
+    const def = all.find(el => el.className === 'flag-default');
+    const clear = all.find(el => el.className === 'field-clear');
+
+    assert.equal(desc.className, 'flag-description');
+    assert.equal(def.textContent, 'Default: 0, 0 = loaded from model');
+    assert.equal(clear.hidden, false);
+
+    const empty = createFlagCard(fakeDocument, flag, '', '', {});
+    assert.equal(descendants(empty).find(el => el.className === 'field-clear').hidden, true);
 });
 
 test('typography is local, readable, and preserves monospace command surfaces', () => {
